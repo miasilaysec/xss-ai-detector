@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <title>Tarama & Bulgular</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#121a24; --border:#1f2a37;
+      --text:#e7eef7; --muted:#a9b7c7; --accent:#8fd3ff;
+      --sev-critical:#cc2222; --sev-high:#ff5d5d;
+      --sev-med:#ffb020; --sev-low:#4aa3ff; --sev-info:#7a8aa0;
+    }
+    body{background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;margin:0;}
+
+    /* ── Scan form ── */
+    .scan-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:18px;}
+    .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+    .form-group{display:flex;flex-direction:column;gap:4px;}
+    .form-group label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+    .form-group input,.form-group select{
+      background:#07101a;border:1px solid var(--border);border-radius:8px;
+      color:var(--text);padding:8px 12px;font-size:14px;outline:none;
+    }
+    .form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+    .url-group{flex:1;min-width:260px;}
+    .btn-scan{padding:9px 24px;background:#00f28a;border:none;border-radius:10px;color:#021018;font-weight:800;font-size:14px;cursor:pointer;transition:opacity .15s;}
+    .btn-scan:hover{opacity:.85;}
+    .btn-scan:disabled{opacity:.5;cursor:not-allowed;}
+
+    /* ── Spinner ── */
+    .spinner{display:none;align-items:center;gap:10px;color:var(--muted);margin:10px 0;font-size:14px;}
+    .spinner.visible{display:flex;}
+    .spin-ring{width:20px;height:20px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:spin .8s linear infinite;flex-shrink:0;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── Dashboard layout ── */
+    .dash-grid{display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px;margin-top:14px;}
+    @media(max-width:700px){.dash-grid{grid-template-columns:1fr;}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;}
+
+    /* ── Risk ── */
+    .risk-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+    .risk-num{font-size:44px;font-weight:800;line-height:1;}
+    .risk-label{color:var(--muted);font-size:14px;margin-top:4px;}
+
+    /* ── Donut ── */
+    .donut{width:140px;height:140px;border-radius:50%;position:relative;flex-shrink:0;}
+    .donut:after{content:"";position:absolute;inset:22px;background:var(--panel);border-radius:50%;border:1px solid var(--border);}
+
+    .legend{font-size:14px;line-height:2;}
+
+    /* ── Badge ── */
+    .badge{padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap;}
+    .badge.CRITICAL,.badge[data-sev="CRITICAL"]{background:var(--sev-critical);color:#fff;}
+    .badge.HIGH,.badge[data-sev="HIGH"]{background:var(--sev-high);color:#2b0b0b;}
+    .badge.MEDIUM,.badge[data-sev="MEDIUM"]{background:var(--sev-med);color:#2b1b00;}
+    .badge.LOW,.badge[data-sev="LOW"]{background:var(--sev-low);color:#021018;}
+    .badge.INFO,.badge[data-sev="INFO"]{background:var(--sev-info);color:#021018;}
+
+    /* ── Bars ── */
+    .bar-track{height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--border);overflow:hidden;margin-top:4px;}
+    .bar-fill{display:block;height:100%;border-radius:999px;}
+
+    /* ── Meta grid ── */
+    .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+    .meta-cell{background:rgba(255,255,255,0.02);border-radius:10px;padding:10px 12px;}
+
+    /* ── Finding cards ── */
+    .findings-section{margin-top:20px;}
+    .sev-group-title{font-size:16px;font-weight:800;margin:18px 0 8px;color:var(--muted);}
+    .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:6px;}
+    .finding-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;transition:transform .12s,box-shadow .12s;}
+    .finding-card:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(0,0,0,.5);}
+    .finding-card[data-severity="CRITICAL"]{border-color:rgba(204,34,34,.35);}
+    .finding-card[data-severity="HIGH"]{border-color:rgba(255,93,93,.25);}
+    .finding-card[data-severity="MEDIUM"]{border-color:rgba(255,176,32,.18);}
+    .finding-card[data-severity="LOW"]{border-color:rgba(74,163,255,.12);}
+    .card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+    .card-title{font-size:15px;font-weight:800;flex:1;}
+    .card-url{font-family:monospace;font-size:12px;background:#07101a;padding:7px 10px;border-radius:8px;color:var(--accent);margin-top:8px;word-break:break-all;}
+    .evidence-list{list-style:none;margin:8px 0 0;padding:0;color:#c2d2e6;font-size:13px;}
+    .evidence-list li{margin-bottom:4px;}
+    .what-box{margin-top:8px;padding:8px 10px;background:rgba(0,242,138,.04);border-radius:8px;color:#c8ffe8;font-size:13px;line-height:1.45;}
+
+    /* ── Filter bar ── */
+    .filter-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:12px;}
+    .filter-bar label{display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;}
+
+    /* ── Banners ── */
+    .pending-banner{margin-top:12px;padding:18px;border-radius:14px;background:rgba(143,211,255,.05);border:1px solid rgba(143,211,255,.2);}
+    .safe-banner{padding:16px 18px;border-radius:14px;background:rgba(0,242,138,.08);border:1px solid rgba(0,242,138,.28);color:#bfffe8;margin-top:12px;}
+
+    /* ── History ── */
+    .history-box{margin-bottom:14px;padding:12px 14px;border-radius:12px;background:rgba(15,26,26,.85);border:1px solid rgba(143,211,255,.2);}
+
+    /* ── Recent scans (no-id view) ── */
+    .recent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:10px;}
+    .recent-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;text-decoration:none;color:inherit;display:block;transition:transform .12s,box-shadow .12s;}
+    .recent-card:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(0,0,0,.5);}
+
+    /* ── Section divider ── */
+    .section-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 10px;}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/home">← Anasayfa</a>
+  <a href="/bulgular" {% if not scan %}style="color:var(--accent);"{% endif %}>Tarama & Bulgular</a>
+  <a href="/ai-xss-tespiti">AI Güvenlik</a>
+  <a href="/tutorials">Tutorials</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1 style="margin-bottom:6px;">Tarama & Bulgular</h1>
+  <p style="color:var(--muted);font-size:13px;margin-top:0;margin-bottom:16px;">
+    <strong>Pasif tarama:</strong> TLS, başlıklar, çerezler, mixed content (zararlı exploit yok).
+    <strong>Detaylı tarama:</strong> WebScan Pro v4 — daha geniş kontroller; isteğe bağlı derin mod.
+  </p>
+
+  {# ── DETAYLI TARAMA (WebScan Pro v4) → POST /quick-scan ── #}
+  <div class="scan-card" style="margin-bottom:18px;border-color:rgba(0,242,138,0.22);background:rgba(0,242,138,0.03);">
+    <div style="font-size:12px;font-weight:800;color:#bfffe8;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;">Detaylı tarama (WebScan Pro v4)</div>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.45;">
+      Arka planda çalışır; tamamlandığında bu sayfada sonuçları görürsünüz. Yalnızca yetkiniz olan hedeflerde kullanın.
+    </p>
+    <form id="quick-scan-form" method="post" action="/quick-scan">
+      <div class="form-row">
+        <div class="form-group url-group">
+          <label>Hedef URL</label>
+          <input type="url" name="target_url" id="quick-target-url"
+                 value="{{ scan.url if scan else '' }}"
+                 placeholder="https://example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Tarama türü</label>
+          <select name="scan_type" style="min-width:120px;">
+            <option value="full" selected>Tam</option>
+            <option value="xss">XSS</option>
+            <option value="sqli">SQLi</option>
+            <option value="passive">Pasif odak</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Paralellik</label>
+          <input type="number" name="concurrency" value="3" min="1" max="20" style="width:76px;" title="Eşzamanlı iş parçacığı" />
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn-scan" style="background:#00c97a;">Detaylı tara</button>
+        </div>
+      </div>
+      <div class="form-row" style="align-items:center;margin-top:8px;flex-wrap:wrap;gap:12px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text);cursor:pointer;">
+          <input type="checkbox" name="intrusive" value="on" />
+          Derin mod (daha kapsamlı, <code style="font-size:11px;">--deep</code>)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#a9b7c7;cursor:pointer;" title="Aktif payload/probe testlerini açar">
+          <input type="checkbox" name="active" value="on" />
+          Aktif probeler
+        </label>
+      </div>
+      <details style="margin-top:12px;font-size:13px;color:var(--muted);">
+        <summary style="cursor:pointer;color:#8fd3ff;font-weight:600;">Gelişmiş (cookie, kapsam, hariç tut)</summary>
+        <div style="display:grid;gap:10px;margin-top:10px;">
+          <div class="form-group" style="width:100%;">
+            <label>Auth cookie <span style="font-weight:400;color:#7a8aa0;">(isteğe bağlı)</span></label>
+            <input type="text" name="auth_cookie" placeholder='session=...; token=...' autocomplete="off"
+                   style="width:100%;max-width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:#07101a;color:var(--text);" />
+          </div>
+          <div class="form-row" style="width:100%;">
+            <div class="form-group url-group">
+              <label>Scope <span style="font-weight:400;color:#7a8aa0;">(domain listesi)</span></label>
+              <input type="text" name="scope" placeholder="ornek.com, alt.ornek.com" style="width:100%;" />
+            </div>
+            <div class="form-group url-group">
+              <label>Exclude <span style="font-weight:400;color:#7a8aa0;">(path önekleri)</span></label>
+              <input type="text" name="exclude" placeholder="/logout,/admin/delete" style="width:100%;" />
+            </div>
+          </div>
+        </div>
+      </details>
+    </form>
+  </div>
+
+  {# ── PASİF TARAMA ── #}
+  <div class="section-title">Pasif tarama (crawl)</div>
+  <div class="scan-card">
+    <form id="scan-form" method="post" action="/passive-scan">
+      <div class="form-row">
+        <div class="form-group url-group">
+          <label>Hedef URL</label>
+          <input type="url" name="url" id="url-input"
+                 value="{{ scan.url if scan else '' }}"
+                 placeholder="https://example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Max Sayfa</label>
+          <input type="number" name="max_pages" value="15" min="1" max="100" style="width:76px;" />
+        </div>
+        <div class="form-group">
+          <label>Gecikme (sn)</label>
+          <input type="number" name="delay" value="0.2" min="0" max="2" step="0.05" style="width:80px;" />
+        </div>
+        <div class="form-group">
+          <label>Timeout (sn)</label>
+          <input type="number" name="timeout" value="10" min="3" max="30" style="width:76px;" />
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn-scan" id="btn-scan">Tara</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#7a8aa0;margin-top:8px;">
+        Sadece izinli hedeflerde kullanın. Bu tarayıcı hedef siteye zararlı istek göndermez.
+      </div>
+    </form>
+    <div class="spinner" id="spinner">
+      <div class="spin-ring"></div>
+      <span id="spinner-text">Tarama devam ediyor, lütfen bekleyin…</span>
+    </div>
+  </div>
+
+  {# ── RESULTS (scan ID var) ── #}
+  {% if scan %}
+
+    {# Önceki taramalar (aynı URL) #}
+    {% if history and history|length > 0 %}
+      <div class="history-box">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-weight:700;color:#8fd3ff;">Bu URL için önceki taramalar</span>
+          <span style="font-size:0.82rem;color:#9fb7b2;">(son {{ history|length }} kayıt)</span>
+        </div>
+        <ul style="list-style:none;margin:0;padding:0;">
+          {% for h in history %}
+            <li style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:0.82rem;padding:4px 0;border-top:1px solid rgba(255,255,255,.03);">
+              <a href="/bulgular?id={{ h.id }}" style="color:#8fd3ff;font-weight:600;text-decoration:none;">#{{ h.id }}</a>
+              <span style="color:#9fb7b2;">{{ h.timestamp }}</span>
+              <span style="color:#7a8aa0;">{{ h.scan_type or '—' }}</span>
+              <span style="color:#9fffe0;">Risk: {{ h.risk_score if h.risk_score is not none else '—' }}</span>
+              <span style="color:#ccc;">{{ 'Bekliyor' if h.status == 'pending' else 'Tamamlandı' }}</span>
+              <span style="margin-left:auto;color:#8899aa;">{{ h.findings_count }} bulgu</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">
+      <strong style="color:var(--text);">Hedef:</strong> {{ scan.url }}
+      &nbsp;|&nbsp;
+      <strong style="color:var(--text);">Tarih:</strong> {{ scan.timestamp }}
+      &nbsp;|&nbsp;
+      <span style="color:#7a8aa0;">Tür: {{ scan.scan_type or '—' }}</span>
+    </p>
+
+    {% set result = scan.detected %}
+
+    {# PENDING #}
+    {% if result and result.get('status') == 'pending' %}
+      <div class="pending-banner" id="pending-scan" data-scan-id="{{ scan.id }}">
+        <div style="font-weight:700;font-size:16px;color:#8fd3ff;">⏳ Tarama arka planda devam ediyor…</div>
+        <div style="color:var(--muted);margin-top:4px;font-size:13px;">Sonuçlar hazır olunca sayfa otomatik güncellenecek.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+          <button id="btn-retry" type="button" style="padding:0.45rem 1rem;background:#083232;border:1px solid #1a4a3a;border-radius:8px;color:#bff7e9;cursor:pointer;font-size:13px;">
+            Yeniden çalıştır
+          </button>
+          <span id="pending-elapsed" style="color:#7a8aa0;font-size:0.88rem;"></span>
+        </div>
+      </div>
+
+    {# RESULTS #}
+    {% elif result and result.findings %}
+      {% set ns = namespace(crit=0,high=0,med=0,low=0,info=0,total=0,non_summary=0) %}
+      {% for f in result.findings %}
+        {% set sev = (f.severity or 'INFO')|upper %}
+        {% if sev == 'CRITICAL' %}{% set ns.crit = ns.crit + 1 %}
+        {% elif sev == 'HIGH' %}{% set ns.high = ns.high + 1 %}
+        {% elif sev == 'MEDIUM' %}{% set ns.med = ns.med + 1 %}
+        {% elif sev == 'LOW' %}{% set ns.low = ns.low + 1 %}
+        {% else %}{% set ns.info = ns.info + 1 %}{% endif %}
+        {% set ns.total = ns.total + 1 %}
+        {% if (f.id or '') != 'SCAN-SUMMARY' and (f.category or '') != 'Tarama Özeti' %}
+          {% set ns.non_summary = ns.non_summary + 1 %}
+        {% endif %}
+      {% endfor %}
+      {% set risk_val = (scan.risk_score or 0.0)|float %}
+
+      {# SAFE #}
+      {% if ns.non_summary == 0 %}
+        <div class="safe-banner">
+          <div style="font-weight:800;color:#00f28a;font-size:17px;">✅ Doğrulanmış güvenlik açığı bulunamadı</div>
+          <div style="margin-top:4px;color:#9fb7b2;font-size:13px;">Bu sonuç otomatik taramaya dayanır. Kritik sistemlerde manuel penetrasyon testi önerilir.</div>
+        </div>
+      {% else %}
+
+        {# DASHBOARD HEADER #}
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="risk-row">
+              <div>
+                <div style="color:var(--muted);font-size:13px;">Genel Risk Skoru</div>
+                <div class="risk-num" style="color:{% if risk_val > 50 %}#ff5d5d{% elif risk_val > 20 %}#ffb020{% else %}#00f28a{% endif %};">%{{ "%.1f"|format(risk_val) }}</div>
+                <div class="risk-label">{{ ns.total }} bulgu</div>
+              </div>
+              <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+                <div class="donut" id="donut-chart"></div>
+                <div class="legend">
+                  <div><span class="badge CRITICAL">KRİTİK</span> {{ ns.crit }}</div>
+                  <div><span class="badge HIGH">Yüksek</span> {{ ns.high }}</div>
+                  <div><span class="badge MEDIUM">Orta</span> {{ ns.med }}</div>
+                  <div><span class="badge LOW">Düşük</span> {{ ns.low }}</div>
+                  <div><span class="badge INFO">Bilgi</span> {{ ns.info }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;">
+              <div style="color:var(--muted);font-size:12px;margin-bottom:6px;">Dağılım</div>
+              {% set tnz = [ns.total, 1]|max %}
+              {% for label, cnt, color in [('KRİTİK',ns.crit,'#cc2222'),('Yüksek',ns.high,'#ff5d5d'),('Orta',ns.med,'#ffb020'),('Düşük',ns.low,'#4aa3ff'),('Bilgi',ns.info,'#7a8aa0')] %}
+                {% if cnt > 0 %}
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                    <div style="width:54px;font-size:12px;color:var(--muted);">{{ label }}</div>
+                    <div class="bar-track" style="flex:1;"><span class="bar-fill" style="width:{{ (cnt/tnz*100)|round(1) }}%;background:{{ color }};"></span></div>
+                    <div style="width:20px;text-align:right;font-size:12px;font-weight:700;">{{ cnt }}</div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            {% if result.v4_meta %}
+              <div class="meta-grid">
+                <div class="meta-cell"><div style="color:var(--muted);font-size:12px;">Taranan URL</div><div style="font-size:20px;font-weight:800;">{{ result.v4_meta.get('crawled','—') }}</div></div>
+                <div class="meta-cell"><div style="color:var(--muted);font-size:12px;">Form</div><div style="font-size:20px;font-weight:800;">{{ result.v4_meta.get('forms','—') }}</div></div>
+              </div>
+            {% endif %}
+            {% if result.passive_report %}
+              {% set pr = result.passive_report %}
+              <div class="meta-grid">
+                <div class="meta-cell"><div style="color:var(--muted);font-size:12px;">Taranan Sayfa</div><div style="font-size:20px;font-weight:800;">{{ pr.get('pages_scanned','—') }}</div></div>
+                <div class="meta-cell"><div style="color:var(--muted);font-size:12px;">Benzersiz URL</div><div style="font-size:20px;font-weight:800;">{{ pr.get('unique_urls_seen','—') }}</div></div>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="panel">
+            <div style="color:var(--muted);font-size:13px;font-weight:700;margin-bottom:8px;">Tarama Türü</div>
+            <div style="font-size:15px;margin-bottom:12px;">{{ scan.scan_type or '—' }}</div>
+            {% if result.waf %}
+              <div style="color:var(--muted);font-size:13px;font-weight:700;margin-bottom:6px;">WAF</div>
+              <div style="font-size:13px;margin-bottom:12px;">
+                {% for waf_name, waf_data in result.waf.items() %}
+                  <span style="background:#1a2a1a;border-radius:8px;padding:3px 8px;margin-right:4px;">{{ waf_name }} ({{ waf_data.get('score','?') }})</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <div style="padding:10px;background:rgba(255,255,255,.02);border-radius:10px;color:var(--muted);font-size:13px;line-height:1.5;">
+              <strong style="color:var(--text);">Not:</strong> Otomatik tarama sonuçlarıdır. Yanlış pozitifler olabilir; kritik sistemlerde manuel doğrulama önerilir.
+            </div>
+            {% if result.passive_report and result.passive_report.get('risk') %}
+              {% set pr_risk = result.passive_report.risk %}
+              <div style="margin-top:12px;color:var(--muted);font-size:12px;">Ağırlıklı Puan</div>
+              <div style="font-size:20px;font-weight:800;">{{ pr_risk.get('weighted_points', '—') }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# FILTER BAR #}
+        <div class="filter-bar">
+          <span style="font-weight:700;color:#9fffe0;">Filtrele:</span>
+          <label><input type="checkbox" class="sev-filter" value="CRITICAL" checked> <span class="badge CRITICAL" style="font-size:11px;">KRİTİK</span></label>
+          <label><input type="checkbox" class="sev-filter" value="HIGH" checked> <span class="badge HIGH" style="font-size:11px;">Yüksek</span></label>
+          <label><input type="checkbox" class="sev-filter" value="MEDIUM" checked> <span class="badge MEDIUM" style="font-size:11px;">Orta</span></label>
+          <label><input type="checkbox" class="sev-filter" value="LOW" checked> <span class="badge LOW" style="font-size:11px;">Düşük</span></label>
+          <label><input type="checkbox" class="sev-filter" value="INFO" checked> <span class="badge INFO" style="font-size:11px;">Bilgi</span></label>
+          <span style="margin-left:auto;color:#8899aa;font-size:13px;">Toplam: <strong id="findings-count">{{ ns.non_summary }}</strong></span>
+        </div>
+
+        {# FINDING CARDS #}
+        <div class="findings-section" id="findingsGrid">
+          {% for sev_key, sev_label, sev_col in [('CRITICAL','KRİTİK Bulgular','#cc2222'),('HIGH','Yüksek Bulgular','#ff5d5d'),('MEDIUM','Orta Bulgular','#ffb020'),('LOW','Düşük Bulgular','#4aa3ff'),('INFO','Bilgi','#7a8aa0')] %}
+            {% set group = [] %}
+            {% for f in result.findings %}
+              {% if (f.severity or 'INFO')|upper == sev_key and (f.id or '') != 'SCAN-SUMMARY' %}
+                {% set _ = group.append(f) %}
+              {% endif %}
+            {% endfor %}
+            {% if group|length > 0 %}
+              <div class="sev-group-title" style="color:{{ sev_col }};">{{ sev_label }} ({{ group|length }})</div>
+              <div class="cards-grid">
+              {% for f in group %}
+                <div class="finding-card" data-severity="{{ sev_key }}">
+                  <div class="card-head">
+                    <span class="badge {{ sev_key }}">{{ sev_label.split(' ')[0] }}</span>
+                    <div class="card-title">{{ f.title or 'Bulgu' }}</div>
+                    {% if f.id %}<span style="color:#7a8aa0;font-size:12px;">({{ f.id }})</span>{% endif %}
+                  </div>
+                  <div class="card-url">{{ f.display_url or f.url or '' }}</div>
+                  {% if f.evidence %}
+                    <ul class="evidence-list">
+                      {% for k, v in f.evidence.items() %}
+                        <li><b>{{ k }}:</b> {{ v }}</li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                  {% if f.friendly_summary %}
+                    <div class="what-box"><strong>Ne demek?</strong> {{ f.friendly_summary }}</div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+      {% endif %}{# end non_summary #}
+
+    {% else %}
+      <p style="color:var(--muted);">Bu taramaya ait bulgu yok veya sonuç henüz işlenmedi.</p>
+    {% endif %}
+
+  {# ── NO SCAN ID → Son taramalar ── #}
+  {% else %}
+    <div class="section-title">Son Taramalar</div>
+    <div id="recent-scans-grid" class="recent-grid">
+      <div style="color:var(--muted);font-size:13px;" id="recent-loading">Yükleniyor…</div>
+    </div>
+  {% endif %}
+
+</div>{# /container #}
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+
+  /* ── Scan form spinner ── */
+  var form = document.getElementById('scan-form');
+  var btnScan = document.getElementById('btn-scan');
+  var spinner = document.getElementById('spinner');
+  var spinnerText = document.getElementById('spinner-text');
+  if(form){
+    form.addEventListener('submit', function(){
+      btnScan.disabled = true;
+      btnScan.textContent = 'Taranıyor…';
+      spinner.classList.add('visible');
+      var elapsed = 0;
+      setInterval(function(){
+        elapsed++;
+        var mm = Math.floor(elapsed/60), ss = elapsed%60;
+        spinnerText.textContent = 'Tarama devam ediyor… ' + mm + 'dk ' + (ss<10?'0':'') + ss + 'sn';
+      }, 1000);
+    });
+  }
+
+  /* ── Donut chart ── */
+  var donut = document.getElementById('donut-chart');
+  if(donut){
+    var legItems = document.querySelectorAll('.legend .badge');
+    var counts = {};
+    legItems.forEach(function(b){
+      var sib = b.nextSibling;
+      var num = sib ? parseInt(sib.textContent.trim()) || 0 : 0;
+      var cls = ['CRITICAL','HIGH','MEDIUM','LOW','INFO'].find(function(c){ return b.classList.contains(c); }) || 'INFO';
+      counts[cls] = num;
+    });
+    var tot = Object.values(counts).reduce(function(a,b){return a+b;},0) || 1;
+    var cP=(counts['CRITICAL']||0)/tot*100, hP=(counts['HIGH']||0)/tot*100,
+        mP=(counts['MEDIUM']||0)/tot*100, lP=(counts['LOW']||0)/tot*100;
+    var s1=cP, s2=s1+hP, s3=s2+mP, s4=s3+lP;
+    donut.style.background='conic-gradient(#cc2222 0% '+s1.toFixed(2)+'%,'
+      +'#ff5d5d '+s1.toFixed(2)+'% '+s2.toFixed(2)+'%,'
+      +'#ffb020 '+s2.toFixed(2)+'% '+s3.toFixed(2)+'%,'
+      +'#4aa3ff '+s3.toFixed(2)+'% '+s4.toFixed(2)+'%,'
+      +'#7a8aa0 '+s4.toFixed(2)+'% 100%)';
+  }
+
+  /* ── Severity filter ── */
+  var filters = document.querySelectorAll('.sev-filter');
+  var countEl = document.getElementById('findings-count');
+  function applyFilters(){
+    var active = Array.from(filters).filter(function(f){return f.checked;}).map(function(f){return f.value;});
+    var visible = 0;
+    document.querySelectorAll('.finding-card').forEach(function(c){
+      var sev = c.getAttribute('data-severity') || 'INFO';
+      if(active.includes(sev)){ c.style.display=''; visible++; } else { c.style.display='none'; }
+    });
+    document.querySelectorAll('.sev-group-title').forEach(function(t){
+      var next = t.nextElementSibling, hasVis = false;
+      while(next && next.classList.contains('finding-card')){ if(next.style.display!=='none') hasVis=true; next=next.nextElementSibling; }
+      t.style.display = hasVis ? '' : 'none';
+    });
+    if(countEl) countEl.textContent = visible;
+  }
+  filters.forEach(function(f){ f.addEventListener('change', applyFilters); });
+  applyFilters();
+
+  /* ── Pending polling ── */
+  var pendingScan = document.getElementById('pending-scan');
+  var pendingElapsedEl = document.getElementById('pending-elapsed');
+  var btnRetry = document.getElementById('btn-retry');
+  var scanIdForPoll = pendingScan ? pendingScan.getAttribute('data-scan-id') : null;
+  if(pendingScan && scanIdForPoll){
+    if(btnRetry){
+      btnRetry.addEventListener('click', function(){
+        btnRetry.disabled = true; btnRetry.textContent = 'Yeniden başlatılıyor…';
+        fetch('/api/scan-retry?id='+scanIdForPoll, {method:'POST'})
+          .then(function(){ window.location.reload(); })
+          .catch(function(){ window.location.reload(); });
+      });
+    }
+    var pollIv = setInterval(function(){
+      fetch('/api/scan-status?id='+scanIdForPoll, {method:'GET', headers:{'Accept':'application/json'}})
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          if(pendingElapsedEl && typeof data.elapsed_seconds==='number'){
+            var s=data.elapsed_seconds, mm=Math.floor(s/60), ss=s%60;
+            pendingElapsedEl.textContent='Geçen süre: '+mm+'dk '+(ss<10?'0':'')+ss+'sn';
+          }
+          if(data.status==='done'){ clearInterval(pollIv); window.location.reload(); }
+        }).catch(function(){});
+    }, 2000);
+  }
+
+  /* ── Recent scans (no-id view) ── */
+  var recentGrid = document.getElementById('recent-scans-grid');
+  var recentLoading = document.getElementById('recent-loading');
+  if(recentGrid && recentLoading){
+    var SEV_COLOR = {CRITICAL:'#cc2222',HIGH:'#ff5d5d',MEDIUM:'#ffb020',LOW:'#4aa3ff',INFO:'#7a8aa0'};
+    var SEV_TR = {CRITICAL:'KRİTİK',HIGH:'Yüksek',MEDIUM:'Orta',LOW:'Düşük',INFO:'Bilgi'};
+    function badge(sev){
+      var col=SEV_COLOR[sev]||'#7a8aa0', tc=(sev==='MEDIUM'||sev==='LOW'||sev==='INFO')?'#021018':'#fff';
+      return '<span style="padding:3px 8px;border-radius:999px;font-weight:700;font-size:11px;background:'+col+';color:'+tc+';">'+(SEV_TR[sev]||sev)+'</span>';
+    }
+    function donutMini(counts, total){
+      if(!total) return '<div style="width:52px;height:52px;border-radius:50%;background:#1f2a37;"></div>';
+      var sevs=['CRITICAL','HIGH','MEDIUM','LOW','INFO'], cols=['#cc2222','#ff5d5d','#ffb020','#4aa3ff','#7a8aa0'];
+      var stops=[], acc=0;
+      sevs.forEach(function(s,i){ var p=(counts[s]||0)/total*100; if(p>0){ stops.push(cols[i]+' '+acc.toFixed(1)+'% '+(acc+p).toFixed(1)+'%'); acc+=p; } });
+      return '<div style="width:52px;height:52px;border-radius:50%;position:relative;flex-shrink:0;background:conic-gradient('+stops.join(',')+')">'
+        +'<div style="position:absolute;inset:9px;background:#121a24;border-radius:50%;border:1px solid #1f2a37;"></div></div>';
+    }
+    function renderRecent(scan){
+      var c=scan.sev_counts||{}, tot=scan.findings_count||0;
+      var risk=scan.risk_score!=null?'%'+parseFloat(scan.risk_score).toFixed(1):'—';
+      var isPending=scan.status==='pending';
+      var url=scan.url||'', shortUrl=url.length>44?url.slice(0,42)+'…':url;
+      var sevBadges='';
+      ['CRITICAL','HIGH','MEDIUM','LOW'].forEach(function(s){ if((c[s]||0)>0) sevBadges+=badge(s)+' <b style="font-size:12px;">'+c[s]+'</b> '; });
+      var statusDot=isPending
+        ?'<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb020;margin-right:4px;"></span><span style="color:#ffb020;font-size:12px;">Devam ediyor</span>'
+        :'<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#00f28a;margin-right:4px;"></span><span style="color:#00f28a;font-size:12px;">Tamamlandı</span>';
+      var safeNote=(!isPending&&tot===0)?'<div style="margin-top:8px;padding:5px 10px;border-radius:8px;background:rgba(0,242,138,.08);border:1px solid rgba(0,242,138,.25);color:#bfffe8;font-size:12px;">✅ Açık bulunamadı</div>':'';
+      return '<a href="/bulgular?id='+scan.id+'" class="recent-card">'
+        +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">'
+        +'<div style="flex:1;min-width:0;">'
+        +'<div style="color:#8fd3ff;font-size:12px;font-weight:700;margin-bottom:2px;">#'+scan.id+' · '+(scan.scan_type||'tarama')+'</div>'
+        +'<div style="font-size:13px;color:#a9b7c7;word-break:break-all;">'+shortUrl+'</div>'
+        +'<div style="margin-top:3px;font-size:11px;color:#7a8aa0;">'+scan.timestamp+'</div>'
+        +'</div>'+donutMini(c,tot)+'</div>'
+        +'<div style="display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;">'
+        +statusDot
+        +'<span style="margin-left:auto;font-size:20px;font-weight:800;color:'+(parseFloat(scan.risk_score||0)>50?'#ff5d5d':parseFloat(scan.risk_score||0)>20?'#ffb020':'#00f28a')+'">'+risk+'</span>'
+        +'</div>'
+        +(sevBadges?'<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;">'+sevBadges+'</div>':'')+safeNote
+        +'</a>';
+    }
+    fetch('/api/recent-scans?limit=9')
+      .then(function(r){return r.json();})
+      .then(function(data){
+        recentLoading.style.display='none';
+        if(!data||!data.length){ recentGrid.innerHTML='<p style="color:#7a8aa0;font-size:13px;">Henüz tarama yapılmadı.</p>'; return; }
+        recentGrid.innerHTML=data.map(renderRecent).join('');
+      })
+      .catch(function(){ recentLoading.textContent='Yüklenemedi.'; });
+  }
+
+});
+</script>
+
+{% include "_chat_widget.html" %}
+</body>
+</html>

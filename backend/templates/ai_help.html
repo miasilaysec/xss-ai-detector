@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Web Güvenlik Asistanı</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+</head>
+<body>
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/tutorials">Tutorials</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>AI Web Güvenlik Asistanı</h1>
+  <p>Web güvenliğiyle ilgili sorularınızı sorun. Sistem zararlı exploit talimatlarını engeller ve yalnızca savunma/önleme bilgisi verir.</p>
+
+  <form id="ai-help-form" style="margin-top:12px;">
+    <textarea id="ai-question" rows="4" placeholder="Sorunuzu yazın (ör. XSS nasıl tespit edilir?)" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,255,157,0.08);"></textarea>
+    <button id="ai-help-send" class="btn" style="margin-top:8px;">Soru Sor</button>
+  </form>
+
+  <pre id="ai-help-answer" class="result" style="margin-top:12px;white-space:pre-wrap;"></pre>
+</div>
+
+<script>
+document.getElementById('ai-help-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const q = document.getElementById('ai-question').value;
+  const out = document.getElementById('ai-help-answer');
+  out.textContent = "Sorgulanıyor...";
+  try {
+    const fd = new FormData();
+    fd.append('question', q);
+    const res = await fetch('/api/ask-security', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const j = await res.json().catch(()=>null);
+      out.textContent = j?.detail || ("Hata: " + res.status);
+      return;
+    }
+    const data = await res.json();
+    out.textContent = data.answer || "Cevap yok.";
+  } catch (err) {
+    out.textContent = "İstek hatası: " + err.message;
+  }
+});
+</script>
+
+{% include "_chat_widget.html" %}
+</body>
+</html>
+

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>XSS’ten Nasıl Korunulur?</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>XSS’ten Nasıl Korunulur?</h1>
+
+  <div class="section-nav">
+    <a href="/xss-nedir">XSS Nedir?</a>
+    <a href="/xss-nasil-calisir">Nasıl Çalışır?</a>
+    <a href="/xss-nasil-anlasilir">Nasıl Anlaşılır?</a>
+    <a href="/xss-korunma" class="active">Nasıl Korunulur?</a>
+    <a href="/ai-xss-scan">AI ile XSS Taraması</a>
+  </div>
+
+  <ul>
+    <li>Input validation ve allowlist yaklaşımı</li>
+    <li>Doğru bağlamda output encoding</li>
+    <li>HTTPOnly ve Secure cookie kullanımı</li>
+    <li>Content Security Policy (CSP)</li>
+    <li>Şablon motorlarının otomatik kaçış özelliği</li>
+  </ul>
+
+  <h2>Bağlama Göre Encode</h2>
+  <p>
+    HTML, attribute, JavaScript ve URL bağlamlarında farklı encoding gerekir.
+    Aynı veri farklı bağlamda farklı şekilde kaçırılmalıdır.
+  </p>
+
+  <h2>Güvenli Kodlama Örneği</h2>
+  <pre>
+&lt;!-- Kötü (doğrudan yerleştirme) --&gt;
+&lt;div&gt;{{ user_input }}&lt;/div&gt;
+
+&lt;!-- İyi (encode edilmiş çıktı) --&gt;
+&lt;div&gt;{{ user_input | e }}&lt;/div&gt;
+  </pre>
+
+  <h2>Güvenli Gösterim</h2>
+  <pre>
+&lt;script&gt;alert("XSS")&lt;/script&gt;
+  </pre>
+
+  <h2>Ek Güvenlik Önlemleri</h2>
+  <ul>
+    <li>Riskli DOM API’lerini sınırlamak (innerHTML, document.write)</li>
+    <li>Güvenlik header’ları (CSP, X-Content-Type-Options)</li>
+    <li>Bağımlılık güncellemeleri ve güvenlik taramaları</li>
+  </ul>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>

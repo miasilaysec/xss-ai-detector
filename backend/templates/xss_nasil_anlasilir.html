@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>XSS Nasıl Anlaşılır?</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>XSS Açığı Nasıl Anlaşılır?</h1>
+
+  <div class="section-nav">
+    <a href="/xss-nedir">XSS Nedir?</a>
+    <a href="/xss-nasil-calisir">Nasıl Çalışır?</a>
+    <a href="/xss-nasil-anlasilir" class="active">Nasıl Anlaşılır?</a>
+    <a href="/xss-korunma">Nasıl Korunulur?</a>
+    <a href="/ai-xss-scan">AI ile XSS Taraması</a>
+  </div>
+
+  <p>
+    XSS zafiyeti genellikle kullanıcı girdisinin HTML çıktısında nasıl
+    işlendiğini test ederek ortaya çıkar. Özellikle form alanları ve URL
+    parametreleri kritik noktadır.
+  </p>
+
+  <h2>Manuel Yöntemler</h2>
+  <ul>
+    <li>Form alanlarını test etmek</li>
+    <li>URL parametrelerini incelemek</li>
+    <li>Kaynak kodu kontrol etmek</li>
+    <li>DOM’da tehlikeli API kullanımlarını aramak</li>
+  </ul>
+
+  <h2>Örnek Test Payload’ları</h2>
+  <pre>
+&lt;script&gt;alert(1)&lt;/script&gt;
+"&gt;&lt;img src=x onerror=alert(1)&gt;
+&lt;svg onload=alert(1)&gt;
+  </pre>
+
+  <h2>Otomatik Yöntemler</h2>
+  <ul>
+    <li>Statik analiz</li>
+    <li>Güvenlik tarayıcıları</li>
+    <li>Makine öğrenmesi tabanlı sistemler</li>
+  </ul>
+
+  <h2>Log ve Gözlem</h2>
+  <ul>
+    <li>Beklenmeyen script hataları</li>
+    <li>Sayfada anormal içerik veya popup</li>
+    <li>Şüpheli URL’ler ve parametreler</li>
+  </ul>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>

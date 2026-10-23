@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Güvenliği Anasayfa</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/bulgular">Tarama & Bulgular</a>
+  <a href="/tutorials">Tutorials</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>Web Güvenliği Zaafiyetleri</h1>
+  <p>İlgili zafiyete tıklayarak detay sayfasına geçebilirsiniz.</p>
+  <!-- Stats bar -->
+  <div class="stats-bar" style="display:flex;gap:1rem;margin:1rem 0;">
+    <div class="stat">Tarama: <strong id="stat-total">0</strong></div>
+    <div class="stat">XSS: <strong id="stat-xss">0</strong></div>
+    <div class="stat">SQLi: <strong id="stat-sqli">0</strong></div>
+    <div class="stat">Son 7 gün: <strong id="stat-last7">0</strong></div>
+  </div>
+
+  <!-- Tarama yönlendirme -->
+  <div style="margin-bottom:1.5rem;padding:14px 16px;background:rgba(143,211,255,0.04);border-radius:12px;border:1px solid rgba(143,211,255,0.12);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span style="color:#a9b7c7;font-size:14px;">Tarama yapmak için:</span>
+    <a href="/bulgular" style="padding:8px 20px;background:#00f28a;border-radius:8px;color:#021018;font-weight:800;font-size:14px;text-decoration:none;">Tarama & Bulgular →</a>
+  </div>
+
+  <!-- ── Son Taramalar / Bulgular Dashboard ── -->
+  <div id="recent-scans-section" style="margin-bottom:1.5rem;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:16px;">Son Taramalar</h3>
+      <span id="recent-loading" style="color:#7a8aa0;font-size:13px;">yükleniyor…</span>
+    </div>
+    <div id="recent-scans-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;"></div>
+  </div>
+
+  <!-- Quick search for guides/cards -->
+  <div style="margin: 0.8rem 0;">
+    <input id="search-input" type="search" placeholder="Ara: zafiyet, koruma, örnek..." style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,255,157,0.12);background:#05080d;color:var(--text);" />
+  </div>
+
+  <!-- Feature cards / quick guides -->
+  <div class="grid" id="feature-guides" style="margin-bottom: 1rem;">
+    <a class="card" href="/xss-korunma">
+      <h2>Hemen Koruma Adımları</h2>
+      <p>Kritik kontroller: input validation, output encoding, CSP, HttpOnly.</p>
+      <span class="tag">Rehber</span>
+    </a>
+
+    <a class="card" href="/sqli-korunma">
+      <h2>Parametreli Sorgu Örneği</h2>
+      <p>Hazırlanmış ifadeler ile SQLi riskini azaltma örnekleri.</p>
+      <span class="tag">Örnek</span>
+    </a>
+
+    <a class="card" href="/ai-xss-scan">
+      <h2>Hızlı Payload Testi</h2>
+      <p>Sandbox testleriyle payload'ları çalıştırmadan değerlendirme.</p>
+      <span class="tag">Tool</span>
+    </a>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><a class="card-title-link" href="/xss-nedir">XSS</a></h2>
+      <p>Script enjeksiyonu ile kullanıcı tarayıcısında kod çalıştırma.</p>
+      <div class="card-links">
+        <a href="/xss-nedir">XSS Nedir?</a>
+        <a href="/xss-nasil-calisir">Nasıl Çalışır?</a>
+        <a href="/xss-nasil-anlasilir">Nasıl Anlaşılır?</a>
+        <a href="/xss-korunma">Nasıl Korunulur?</a>
+        <a href="/ai-xss-scan">AI ile XSS Taraması</a>
+      </div>
+      <ul class="card-info">
+        <li>Yansıtmalı ve DOM tabanlı saldırılar yaygındır</li>
+        <li>Oturum çalma ve içerik manipülasyonu görülebilir</li>
+        <li>Input doğrulama ve output encode şarttır</li>
+      </ul>
+      <span class="tag">Aktif</span>
+    </div>
+
+    <div class="card">
+      <h2><a class="card-title-link" href="/sqli-nedir">SQL Injection</a></h2>
+      <p>Veritabanı sorgularını manipüle etme saldırıları.</p>
+      <div class="card-links">
+        <a href="/sqli-nedir">SQL Injection Nedir?</a>
+        <a href="/sqli-nasil-calisir">Nasıl Çalışır?</a>
+        <a href="/sqli-nasil-anlasilir">Nasıl Anlaşılır?</a>
+        <a href="/sqli-korunma">Nasıl Korunulur?</a>
+        <a href="/ai-sqli-scan">AI ile SQLi Taraması</a>
+      </div>
+      <ul class="card-info">
+        <li>Parametreli sorgu kullanılmazsa risk artar</li>
+        <li>Veri sızıntısı ve yetkisiz erişim doğurabilir</li>
+        <li>Girdi doğrulama ve hazır sorgu önerilir</li>
+      </ul>
+      <span class="tag">Aktif</span>
+    </div>
+
+    <a class="card" href="/ai-idor-scan">
+      <h2>IDOR</h2>
+      <p>Yetkisiz nesne erişimi ile veri sızdırma.</p>
+      <ul class="card-info">
+        <li>Yetki kontrolü eksikliği ana sebeptir</li>
+        <li>ID tahminiyle hassas veri açığa çıkabilir</li>
+        <li>Sunucu tarafı izin kontrolü şarttır</li>
+      </ul>
+      <span class="tag">Beta</span>
+    </a>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/stats.js"></script>
+<script src="/static/js/search.js"></script>
+<script src="/static/js/matrix.js"></script>
+
+<script>
+(function(){
+  var SEV_COLOR = {CRITICAL:'#cc2222', HIGH:'#ff5d5d', MEDIUM:'#ffb020', LOW:'#4aa3ff', INFO:'#7a8aa0'};
+  var SEV_TR    = {CRITICAL:'KRİTİK', HIGH:'Yüksek', MEDIUM:'Orta', LOW:'Düşük', INFO:'Bilgi'};
+
+  function badge(sev){
+    var col = SEV_COLOR[sev] || '#7a8aa0';
+    var textCol = (sev==='MEDIUM') ? '#2b1b00' : (sev==='LOW') ? '#021018' : (sev==='INFO') ? '#021018' : '#fff';
+    return '<span style="padding:3px 8px;border-radius:999px;font-weight:700;font-size:11px;background:'+col+';color:'+textCol+';">'+(SEV_TR[sev]||sev)+'</span>';
+  }
+
+  function donutSVG(counts, total){
+    if(!total) return '<div style="width:56px;height:56px;border-radius:50%;background:#1f2a37;"></div>';
+    var sevs = ['CRITICAL','HIGH','MEDIUM','LOW','INFO'];
+    var pcts = sevs.map(function(s){ return (counts[s]||0)/total*100; });
+    var stops = [], acc = 0;
+    sevs.forEach(function(s,i){
+      if(pcts[i]>0){
+        stops.push(SEV_COLOR[s]+' '+acc.toFixed(1)+'% '+(acc+pcts[i]).toFixed(1)+'%');
+        acc += pcts[i];
+      }
+    });
+    if(!stops.length) return '<div style="width:56px;height:56px;border-radius:50%;background:#1f2a37;"></div>';
+    return '<div style="width:56px;height:56px;border-radius:50%;background:conic-gradient('+stops.join(',')+');position:relative;">'
+      +'<div style="position:absolute;inset:10px;background:#121a24;border-radius:50%;border:1px solid #1f2a37;"></div>'
+      +'</div>';
+  }
+
+  function renderCard(scan){
+    var counts = scan.sev_counts || {};
+    var total  = scan.findings_count || 0;
+    var risk   = scan.risk_score != null ? '%'+parseFloat(scan.risk_score).toFixed(1) : '—';
+    var status = scan.status === 'pending';
+    var url    = scan.url || '';
+    var shortUrl = url.length > 40 ? url.slice(0,38)+'…' : url;
+
+    var sevBadges = '';
+    ['CRITICAL','HIGH','MEDIUM','LOW'].forEach(function(s){
+      if((counts[s]||0)>0) sevBadges += badge(s)+' <b style="font-size:12px;">'+counts[s]+'</b> &nbsp;';
+    });
+
+    var statusDot = status
+      ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffb020;margin-right:5px;"></span><span style="color:#ffb020;font-size:12px;">Devam ediyor</span>'
+      : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00f28a;margin-right:5px;"></span><span style="color:#00f28a;font-size:12px;">Tamamlandı</span>';
+
+    var safeNote = (!status && total === 0)
+      ? '<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(0,242,138,0.08);border:1px solid rgba(0,242,138,0.25);color:#bfffe8;font-size:12px;">✅ Açık bulunamadı</div>'
+      : '';
+
+    return '<a href="/bulgular?id='+scan.id+'" style="text-decoration:none;color:inherit;">'
+      +'<div style="background:#121a24;border:1px solid #1f2a37;border-radius:14px;padding:14px;cursor:pointer;transition:transform .12s,box-shadow .12s;" '
+      +'onmouseover="this.style.transform=\'translateY(-4px)\';this.style.boxShadow=\'0 10px 28px rgba(0,0,0,.5)\'" '
+      +'onmouseout="this.style.transform=\'\';this.style.boxShadow=\'\'">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">'
+      +'<div>'
+      +'<div style="color:#8fd3ff;font-size:12px;font-weight:700;margin-bottom:2px;">#'+scan.id+' &middot; '+(scan.scan_type||'tarama')+'</div>'
+      +'<div style="font-size:13px;color:#a9b7c7;word-break:break-all;">'+shortUrl+'</div>'
+      +'<div style="margin-top:4px;font-size:11px;color:#7a8aa0;">'+scan.timestamp+'</div>'
+      +'</div>'
+      +donutSVG(counts, total)
+      +'</div>'
+      +'<div style="display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;">'
+      +statusDot
+      +'<span style="margin-left:auto;font-size:20px;font-weight:800;color:'+(parseFloat(scan.risk_score||0)>50?'#ff5d5d':parseFloat(scan.risk_score||0)>20?'#ffb020':'#00f28a')+'">'+risk+'</span>'
+      +'</div>'
+      +(sevBadges ? '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">'+sevBadges+'</div>' : '')
+      +safeNote
+      +'</div>'
+      +'</a>';
+  }
+
+  function loadRecentScans(){
+    var grid = document.getElementById('recent-scans-grid');
+    var loading = document.getElementById('recent-loading');
+    if(!grid) return;
+    fetch('/api/recent-scans?limit=6')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if(loading) loading.textContent = '';
+        if(!data || !data.length){
+          grid.innerHTML = '<p style="color:#7a8aa0;font-size:13px;">Henüz tarama yapılmadı.</p>';
+          return;
+        }
+        grid.innerHTML = data.map(renderCard).join('');
+      })
+      .catch(function(){
+        if(loading) loading.textContent = '';
+        grid.innerHTML = '<p style="color:#7a8aa0;font-size:13px;">Son taramalar yüklenemedi.</p>';
+      });
+  }
+
+  document.addEventListener('DOMContentLoaded', loadRecentScans);
+})();
+</script>
+
+{% include "_chat_widget.html" %}
+</body>
+</html>

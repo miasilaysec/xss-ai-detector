@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Pasif Güvenlik Tarayıcısı</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#121a24; --border:#1f2a37;
+      --text:#e7eef7; --muted:#a9b7c7; --accent:#8fd3ff;
+    }
+    body{background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;}
+
+    .scan-form{
+      background:var(--panel);border:1px solid var(--border);border-radius:16px;
+      padding:20px 22px;margin-bottom:20px;
+    }
+    .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+    .form-group{display:flex;flex-direction:column;gap:4px;}
+    .form-group label{font-size:12px;color:var(--muted);font-weight:600;}
+    .form-group input{
+      background:#07101a;border:1px solid var(--border);border-radius:8px;
+      color:var(--text);padding:8px 12px;font-size:14px;outline:none;
+    }
+    .form-group input:focus{border-color:var(--accent);}
+    .url-group{flex:1;min-width:260px;}
+    .btn-scan{
+      padding:9px 22px;background:#00f28a;border:none;border-radius:10px;
+      color:#021018;font-weight:800;font-size:14px;cursor:pointer;
+      transition:opacity .15s;
+    }
+    .btn-scan:hover{opacity:.85;}
+    .btn-scan:disabled{opacity:.5;cursor:not-allowed;}
+
+    .hint{font-size:12px;color:#7a8aa0;margin-top:8px;}
+
+    .spinner{
+      display:none;align-items:center;gap:10px;color:var(--muted);
+      margin:16px 0;font-size:14px;
+    }
+    .spinner.visible{display:flex;}
+    .spin-ring{
+      width:22px;height:22px;border-radius:50%;
+      border:3px solid var(--border);border-top-color:var(--accent);
+      animation:spin .8s linear infinite;flex-shrink:0;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .result-bar{
+      display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .result-bar a{
+      padding:6px 14px;background:#083232;border:1px solid #1a4a3a;
+      border-radius:8px;color:#bff7e9;text-decoration:none;font-size:13px;
+    }
+    .result-bar a:hover{background:#0f3d32;}
+
+    #dashboard-output{margin-top:4px;}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/home">← Anasayfa</a>
+  <a href="/passive-scan" style="color:var(--accent);">Pasif Tarama</a>
+  <a href="/ai-xss-tespiti">AI Güvenlik</a>
+  <a href="/tutorials">Tutorials</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>Pasif Güvenlik Tarayıcısı</h1>
+  <p style="color:var(--muted);margin-top:-6px;margin-bottom:16px;">
+    TLS/HTTPS durumu, güvenlik başlıkları, çerez bayrakları, mixed content ve HTTP→HTTPS
+    yönlendirmesini pasif olarak kontrol eder. Aktif exploit içermez.
+  </p>
+
+  <!-- ── Scan Form ── -->
+  <div class="scan-form">
+    <form id="scan-form" method="post" action="/passive-scan">
+      <div class="form-row">
+        <div class="form-group url-group">
+          <label>Hedef URL</label>
+          <input type="url" name="url" id="url-input"
+                 value="{{ url or '' }}"
+                 placeholder="https://example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Max Sayfa</label>
+          <input type="number" name="max_pages" value="{{ max_pages or 15 }}" min="1" max="100" style="width:80px;" />
+        </div>
+        <div class="form-group">
+          <label>Gecikme (sn)</label>
+          <input type="number" name="delay" value="{{ delay or 0.2 }}" min="0" max="2" step="0.05" style="width:80px;" />
+        </div>
+        <div class="form-group">
+          <label>Timeout (sn)</label>
+          <input type="number" name="timeout" value="{{ timeout or 10 }}" min="3" max="30" step="1" style="width:80px;" />
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn-scan" id="btn-scan">Tara</button>
+        </div>
+      </div>
+      <div class="hint">
+        Not: Bu tarayıcı yalnızca pasif kontrol yapar; hedef siteye zararlı istek göndermez.
+        Sadece izinli hedeflerde kullanın.
+      </div>
+    </form>
+  </div>
+
+  <!-- Spinner -->
+  <div class="spinner" id="spinner">
+    <div class="spin-ring"></div>
+    <span id="spinner-text">Tarama devam ediyor, lütfen bekleyin…</span>
+  </div>
+
+  <!-- Results -->
+  {% if dashboard_html %}
+    <div class="result-bar">
+      <span style="color:#9fffe0;font-weight:700;">Tarama tamamlandı</span>
+      {% if scan_id %}
+        <a href="/bulgular?id={{ scan_id }}">Bulgular sayfasında görüntüle →</a>
+      {% endif %}
+      <span style="color:var(--muted);font-size:12px;">
+        {{ pages_scanned }} sayfa tarandı &nbsp;|&nbsp; {{ findings_count }} bulgu
+      </span>
+    </div>
+    <div id="dashboard-output">
+      {{ dashboard_html|safe }}
+    </div>
+  {% elif error %}
+    <div style="padding:14px;border-radius:12px;background:rgba(255,93,93,0.08);border:1px solid rgba(255,93,93,0.25);color:#ffb0b0;">
+      <strong>Hata:</strong> {{ error }}
+    </div>
+  {% else %}
+    <div id="dashboard-output" style="color:var(--muted);font-size:14px;">
+      URL girin ve <strong>Tara</strong> butonuna basın.
+    </div>
+  {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var form = document.getElementById('scan-form');
+  var btn  = document.getElementById('btn-scan');
+  var spinner = document.getElementById('spinner');
+  var spinnerText = document.getElementById('spinner-text');
+
+  if(form){
+    form.addEventListener('submit', function(){
+      btn.disabled = true;
+      btn.textContent = 'Taranıyor…';
+      spinner.classList.add('visible');
+      var elapsed = 0;
+      var iv = setInterval(function(){
+        elapsed++;
+        var mm = Math.floor(elapsed/60), ss = elapsed%60;
+        spinnerText.textContent = 'Tarama devam ediyor… ' + mm + 'dk ' + (ss<10?'0':'') + ss + 'sn';
+      }, 1000);
+    });
+  }
+});
+</script>
+
+{% include "_chat_widget.html" %}
+</body>
+</html>

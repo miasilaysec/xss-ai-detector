@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Secrets & local config
+.env
+.env.*
+*.pem
+credentials.json
+
+# Runtime data
+backend/data/*.db
+backend/logs/
+outputs/
+*.log
+
+# Large ML datasets (download separately for training)
+backend/model/sqlinj/*MixDataset*.csv
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

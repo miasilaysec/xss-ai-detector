@@ -1,0 +1,224 @@
+<!-- Floating chat widget -->
+<style>
+.chat-widget-button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: linear-gradient(135deg,#00ff9d,#38bdf8);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  z-index: 99999;
+  border: none;
+}
+.chat-widget-button svg { width:28px; height:28px; color:#021; }
+.chat-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 100px;
+  width: 420px;
+  max-width: calc(100% - 48px);
+  height: 70vh;
+  background: rgba(11,15,20,0.98);
+  border: 1px solid rgba(0,255,157,0.12);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  overflow: hidden;
+  display: none;
+  z-index: 99998;
+}
+.chat-panel.open { display: block; }
+.chat-panel .header {
+  height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 12px;
+  background: linear-gradient(90deg, rgba(0,255,157,0.06), rgba(56,189,248,0.03));
+  font-weight:700;
+  color:var(--accent);
+}
+.chat-panel iframe {
+  width:100%;
+  height: calc(100% - 48px);
+  border:0;
+  display:block;
+}
+.chat-panel .close-btn {
+  background:transparent;
+  border:0;
+  color:var(--muted);
+  cursor:pointer;
+}
+</style>
+
+<button id="chat-widget-btn" class="chat-widget-button" aria-label="Open chat">
+  <!-- chat icon -->
+  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span id="chat-badge" style="position:absolute;top:6px;right:6px;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:#ff4d4d;color:#041006;font-weight:700;font-size:12px;display:none;align-items:center;justify-content:center;display:flex;">0</span>
+</button>
+
+<div id="chat-panel" class="chat-panel" role="dialog" aria-hidden="true">
+  <div class="header">
+    <div style="padding-left:4px">AI Güvenlik Asistanı</div>
+    <div>
+      <button id="chat-panel-settings" class="close-btn" title="Settings">⚙</button>
+      <button id="chat-panel-min" class="close-btn" title="Minimize">_</button>
+      <button id="chat-panel-close" class="close-btn" title="Close">✕</button>
+    </div>
+  </div>
+  <div id="chat-settings" style="display:none;padding:8px;border-top:1px solid rgba(0,255,157,0.03);background:rgba(0,0,0,0.02)">
+    <label style="display:block;margin-bottom:6px;">Position:
+      <select id="chat-pos">
+        <option value="right">Right</option>
+        <option value="left">Left</option>
+      </select>
+    </label>
+    <label style="display:block;margin-bottom:6px;">Width (px):
+      <input id="chat-width" type="number" value="420" style="width:100%;padding:6px;border-radius:6px;border:1px solid rgba(0,255,157,0.06)" />
+    </label>
+    <label style="display:block;margin-bottom:6px;">Height (vh):
+      <input id="chat-height" type="number" value="70" style="width:100%;padding:6px;border-radius:6px;border:1px solid rgba(0,255,157,0.06)" />
+    </label>
+    <div style="text-align:right;margin-top:6px;">
+      <button id="chat-settings-save" class="btn">Save</button>
+    </div>
+  </div>
+  <iframe id="chat-iframe" src="/ai-help/embed" title="Chat"></iframe>
+</div>
+
+<script>
+  (function(){
+    const btn = document.getElementById('chat-widget-btn');
+    const panel = document.getElementById('chat-panel');
+    const close = document.getElementById('chat-panel-close');
+    const min = document.getElementById('chat-panel-min');
+
+    function openPanel(){
+      panel.classList.add('open');
+      panel.setAttribute('aria-hidden','false');
+    }
+    function closePanel(){
+      panel.classList.remove('open');
+      panel.setAttribute('aria-hidden','true');
+    }
+    btn.addEventListener('click', ()=> {
+      if(panel.classList.contains('open')) closePanel();
+      else openPanel();
+    });
+    close.addEventListener('click', closePanel);
+    min.addEventListener('click', ()=> {
+      // minimize: just hide panel but keep button
+      closePanel();
+    });
+    // on load, keep closed
+  })();
+</script>
+<script>
+  // Parent-side message handling for badge and settings persistence
+  (function(){
+    const panel = document.getElementById('chat-panel');
+    const btn = document.getElementById('chat-widget-btn');
+    const badge = document.getElementById('chat-badge');
+    const settingsBtn = document.getElementById('chat-panel-settings');
+    const settingsEl = document.getElementById('chat-settings');
+    const saveBtn = document.getElementById('chat-settings-save');
+    const inputWidth = document.getElementById('chat-width');
+    const inputHeight = document.getElementById('chat-height');
+    const inputPos = document.getElementById('chat-pos');
+
+    // load settings
+    function loadSettings(){
+      try{
+        const s = localStorage.getItem('chat_widget_settings');
+        if(!s) return;
+        const obj = JSON.parse(s);
+        applySettings(obj);
+        inputWidth.value = obj.width || 420;
+        inputHeight.value = obj.height || 70;
+        inputPos.value = obj.position || 'right';
+      }catch(e){}
+    }
+
+    function applySettings(obj){
+      const width = obj.width || 420;
+      const height = obj.height || 70;
+      const pos = obj.position || 'right';
+      panel.style.width = width + 'px';
+      panel.style.height = (height) + 'vh';
+      if(pos === 'left'){
+        panel.style.left = '24px';
+        panel.style.right = 'auto';
+        btn.style.left = '24px';
+        btn.style.right = 'auto';
+      } else {
+        panel.style.right = '24px';
+        panel.style.left = 'auto';
+        btn.style.right = '24px';
+        btn.style.left = 'auto';
+      }
+    }
+
+    saveBtn.addEventListener('click', function(){
+      const obj = { width: parseInt(inputWidth.value)||420, height: parseInt(inputHeight.value)||70, position: inputPos.value||'right' };
+      localStorage.setItem('chat_widget_settings', JSON.stringify(obj));
+      applySettings(obj);
+      settingsEl.style.display = 'none';
+    });
+
+    settingsBtn.addEventListener('click', function(){
+      settingsEl.style.display = settingsEl.style.display === 'none' ? 'block' : 'none';
+    });
+
+    // badge management
+    let count = 0;
+    function setBadge(n){
+      count = n;
+      if(count > 0){
+        badge.style.display = 'flex';
+        badge.textContent = String(count>99?99:count);
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    // receive messages from iframe
+    window.addEventListener('message', function(ev){
+      try{
+        const m = ev.data || {};
+        if(m && m.type === 'chat:new-message'){
+          // increment if panel closed
+          if(!panel.classList.contains('open')){
+            setBadge(count+1);
+          }
+        } else if(m && m.type === 'chat:reset-unread'){
+          setBadge(0);
+        }
+      }catch(e){}
+    });
+
+    // when panel opens, notify iframe to mark read
+    const origOpen = panel.classList;
+    const observerBtn = document.getElementById('chat-widget-btn');
+    observerBtn.addEventListener('click', function(){
+      if(panel.classList.contains('open')){
+        // opened
+        try{
+          const iframe = document.getElementById('chat-iframe');
+          iframe && iframe.contentWindow && iframe.contentWindow.postMessage({type:'chat:opened'}, '*');
+        }catch(e){}
+        setBadge(0);
+      }
+    });
+
+    loadSettings();
+  })();
+</script>
+

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Hesabı Tamamla</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="container" style="max-width:420px;margin-top:8vh;position:relative;z-index:2;">
+  <div style="text-align:center;margin-bottom:1.5rem;">
+    <h1 style="margin-bottom:0.25rem;">Hesabı Tamamla</h1>
+    <p style="color:#9fb7b2;font-size:0.95rem;">
+      E-posta ve geçici şifren doğrulandı. Şimdi kalıcı bir kullanıcı adı ve şifre belirle.
+    </p>
+  </div>
+
+  <form action="/setup-account" method="post"
+        style="background:rgba(5,10,16,0.96);border-radius:14px;padding:1.5rem;border:1px solid rgba(143,211,255,0.18);box-shadow:0 18px 45px rgba(0,0,0,0.7);backdrop-filter:blur(12px);">
+    <div style="margin-bottom:1rem;">
+      <label for="username" style="display:block;font-weight:600;margin-bottom:0.35rem;">Kullanıcı Adı</label>
+      <input id="username" name="username" type="text" required
+             style="width:100%;padding:0.6rem 0.7rem;border-radius:8px;border:1px solid rgba(143,211,255,0.25);background:#02060c;color:#e6fff9;">
+    </div>
+
+    <div style="margin-bottom:0.75rem;">
+      <label for="password" style="display:block;font-weight:600;margin-bottom:0.35rem;">Yeni Şifre</label>
+      <input id="password" name="password" type="password" required minlength="6"
+             style="width:100%;padding:0.6rem 0.7rem;border-radius:8px;border:1px solid rgba(143,211,255,0.25);background:#02060c;color:#e6fff9;">
+    </div>
+
+    <div style="margin-bottom:0.75rem;">
+      <label for="password2" style="display:block;font-weight:600;margin-bottom:0.35rem;">Yeni Şifre (Tekrar)</label>
+      <input id="password2" name="password2" type="password" required minlength="6"
+             style="width:100%;padding:0.6rem 0.7rem;border-radius:8px;border:1px solid rgba(143,211,255,0.25);background:#02060c;color:#e6fff9;">
+    </div>
+
+    {% if error %}
+      <div style="margin-bottom:0.85rem;padding:0.5rem 0.6rem;border-radius:8px;background:rgba(255,93,93,0.1);border:1px solid rgba(255,93,93,0.4);color:#ffb3b3;font-size:0.9rem;">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <button type="submit"
+            style="width:100%;padding:0.65rem 0;border-radius:10px;border:none;background:linear-gradient(135deg,#00f28a,#19b3ff);color:#021018;font-weight:800;font-size:1rem;cursor:pointer;">
+      Kaydet ve Devam Et
+    </button>
+  </form>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+</body>
+</html>
+

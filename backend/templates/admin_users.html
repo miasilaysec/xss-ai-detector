@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Kullanıcılar (Admin)</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+<nav>
+  <a href="/home">← Panele Dön</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>Kayıtlı Kullanıcılar</h1>
+  <p style="color:#9fb7b2;font-size:0.9rem;">Bu sayfayı yalnızca admin görebilir.</p>
+
+  <table style="width:100%;border-collapse:collapse;margin-top:1rem;font-size:0.9rem;">
+    <thead>
+    <tr style="border-bottom:1px solid rgba(255,255,255,0.1);text-align:left;">
+      <th style="padding:0.5rem;">ID</th>
+      <th style="padding:0.5rem;">E-posta</th>
+      <th style="padding:0.5rem;">Kullanıcı Adı</th>
+      <th style="padding:0.5rem;">Rol</th>
+      <th style="padding:0.5rem;">E-posta Doğrulama</th>
+      <th style="padding:0.5rem;">Oluşturulma</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for u in users %}
+      <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+        <td style="padding:0.5rem;">{{ u.id }}</td>
+        <td style="padding:0.5rem;">{{ u.email }}</td>
+        <td style="padding:0.5rem;">{{ u.username or '—' }}</td>
+        <td style="padding:0.5rem;">{{ u.role }}</td>
+        <td style="padding:0.5rem;">{{ 'Evet' if u.email_verified else 'Hayır' }}</td>
+        <td style="padding:0.5rem;">{{ u.created_at }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>
+

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>SQL Injection Nasıl Anlaşılır?</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>SQL Injection Nasıl Anlaşılır?</h1>
+
+  <div class="section-nav">
+    <a href="/sqli-nedir">SQL Injection Nedir?</a>
+    <a href="/sqli-nasil-calisir">Nasıl Çalışır?</a>
+    <a href="/sqli-nasil-anlasilir" class="active">Nasıl Anlaşılır?</a>
+    <a href="/sqli-korunma">Nasıl Korunulur?</a>
+    <a href="/ai-sqli-scan">AI ile SQLi Taraması</a>
+  </div>
+
+  <ul>
+    <li>Hata mesajlarında SQL syntax hataları</li>
+    <li>Beklenmeyen veri sızıntısı veya kayıt artışı</li>
+    <li>Girdi ile sorgu davranışının değişmesi</li>
+    <li>Gecikme (sleep) ile zaman tabanlı etkiler</li>
+  </ul>
+
+  <h2>Örnek Test</h2>
+  <pre>
+' OR 1=1 --
+  </pre>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>

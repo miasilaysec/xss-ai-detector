@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Assistant (embed)</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <!-- Markdown renderer + syntax highlight -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+</head>
+<body>
+<div style="padding:12px;height:100%;display:flex;flex-direction:column;">
+  <div style="font-weight:700;color:var(--accent);margin-bottom:8px;">AI Web Güvenlik Asistanı</div>
+  <div id="chat-messages" style="flex:1;overflow:auto;border:1px solid rgba(0,255,157,0.04);padding:8px;border-radius:8px;background:rgba(0,0,0,0.02);"></div>
+  <textarea id="ai-question" rows="3" placeholder="Sorunuzu yazın..." style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,255,157,0.08);margin-top:8px;"></textarea>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+    <button id="ai-help-send" class="btn" style="margin-left:auto;">Soru Sor</button>
+    <button id="ai-clear" class="btn" style="background:#ef4444;color:#fff;">Temizle</button>
+  </div>
+</div>
+<script>
+// simple persistent chat in localStorage + parent notification
+const STORAGE_KEY = 'ai_chat_history';
+
+function renderMessages(){
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }catch(e){ arr = []; }
+  for(const m of arr){
+    const el = document.createElement('div');
+    el.style.marginBottom = '8px';
+    el.style.padding = '8px';
+    el.style.borderRadius = '8px';
+    el.style.whiteSpace = 'pre-wrap';
+    if(m.role === 'user'){
+      el.style.background = 'rgba(56,189,248,0.06)';
+      el.style.alignSelf = 'flex-end';
+      el.innerHTML = '<strong>You:</strong> ' + marked.parseInline(m.text);
+    } else {
+      el.style.background = 'rgba(0,255,157,0.04)';
+      el.innerHTML = '<strong>Assistant:</strong> ' + marked(m.text || '');
+    }
+    container.appendChild(el);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function pushMessage(role, text){
+  let arr = [];
+  try{ arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }catch(e){ arr = []; }
+  arr.push({role, text, ts: Date.now()});
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  renderMessages();
+}
+
+async function sendQuestion(){
+  const q = document.getElementById('ai-question').value.trim();
+  if(!q) return;
+  pushMessage('user', q);
+  document.getElementById('ai-question').value = '';
+  // notify parent about new message (so it can badge)
+  try{ parent.postMessage({type:'chat:new-message'}, '*'); }catch(e){}
+
+  // send via WebSocket if available
+  try{
+    if(window.__chat_ws && window.__chat_ws.readyState === WebSocket.OPEN){
+      window.__chat_ws.send(JSON.stringify({type:'question', text: q}));
+      return;
+    }
+  }catch(e){}
+
+  // fallback to HTTP if WS not available
+  const fd = new FormData();
+  fd.append('question', q);
+  try {
+    const res = await fetch('/api/ask-security', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const j = await res.json().catch(()=>null);
+      pushMessage('assistant', j?.detail || ('Hata: ' + res.status));
+      try{ parent.postMessage({type:'chat:new-message'}, '*'); }catch(e){}
+      return;
+    }
+    const data = await res.json();
+    pushMessage('assistant', data.answer || 'Cevap yok.');
+    try{ parent.postMessage({type:'chat:new-message'}, '*'); }catch(e){}
+  } catch (err) {
+    pushMessage('assistant', 'İstek hatası: ' + err.message);
+    try{ parent.postMessage({type:'chat:new-message'}, '*'); }catch(e){}
+  }
+}
+
+document.getElementById('ai-help-send').addEventListener('click', sendQuestion);
+document.getElementById('ai-clear').addEventListener('click', function(){
+  localStorage.removeItem(STORAGE_KEY);
+  renderMessages();
+});
+
+// Respond to parent messages
+window.addEventListener('message', function(ev){
+  const m = ev.data || {};
+  if(m && m.type === 'chat:opened'){
+    // parent opened panel -> reset badge by asking parent
+    try{ parent.postMessage({type:'chat:reset-unread'}, '*'); }catch(e){}
+  }
+});
+
+// initial render
+renderMessages();
+
+// Setup WebSocket to backend
+try{
+  const wsProto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const wsUrl = wsProto + '://' + location.host + '/ws/chat';
+  const ws = new WebSocket(wsUrl);
+  window.__chat_ws = ws;
+  ws.addEventListener('open', () => {
+    // fetch server history and merge if present
+    fetch('/api/chat/history').then(r=>r.json()).then(j=>{
+      if(j && j.messages){
+        // merge messages into localStorage (avoid duplicates by timestamp)
+        let existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        const map = new Map(existing.map(m=>[m.ts||0, m]));
+        for(const m of j.messages){
+          const ts = new Date(m.ts).getTime();
+          if(!map.has(String(ts))){
+            existing.push({role:m.role, text:m.text, ts: ts});
+          }
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+        renderMessages();
+      }
+    }).catch(()=>{});
+  });
+  ws.addEventListener('message', (ev)=>{
+    try{
+      const obj = JSON.parse(ev.data);
+      if(obj.type === 'message'){
+        pushMessage(obj.role, obj.text);
+        // notify parent to increment badge if panel closed
+        try{ parent.postMessage({type:'chat:new-message'}, '*'); }catch(e){}
+      } else if(obj.type === 'typing'){
+        // optional: show typing indicator
+      }
+    }catch(e){}
+  });
+}catch(e){
+  // ignore ws errors
+}
+</script>
+</script>
+</body>
+</html>
+

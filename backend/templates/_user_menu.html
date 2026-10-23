@@ -1,0 +1,142 @@
+<div class="nav-user-wrap">
+  {% if user %}
+  <div class="user-menu" data-user-menu>
+    <button type="button" class="user-menu-trigger" aria-expanded="false" aria-haspopup="true" aria-label="Hesap menüsü">
+      <svg class="user-menu-icon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </button>
+    <div class="user-menu-panel" hidden role="menu">
+      <div class="user-menu-header">
+        <span class="user-menu-name">{{ (user.username or user.email)|e }}</span>
+        {% if user.username and user.email %}
+        <span class="user-menu-email">{{ user.email|e }}</span>
+        {% endif %}
+        {% if user.role == 'admin' %}
+        <span class="user-menu-badge">Yönetici</span>
+        {% endif %}
+      </div>
+      <div class="user-menu-divider" role="presentation"></div>
+      <div class="user-menu-actions">
+        <a href="/bilgilerim" role="menuitem">Bilgilerim</a>
+        {% if user.role == 'admin' %}
+        <a href="/admin/users" role="menuitem">Kullanıcılar</a>
+        {% endif %}
+        <a href="/logout" role="menuitem" class="user-menu-logout">Çıkış Yap</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <a href="/login" class="nav-login-link">Giriş</a>
+  {% endif %}
+</div>
+<script>
+(function(){
+  if (window.__xssNavDrawerBound) return;
+  window.__xssNavDrawerBound = true;
+
+  var nav = document.querySelector('nav');
+  var body = document.body;
+  if (nav && body) {
+    var primaryLinks = [
+      { href: '/home', label: 'Anasayfa' },
+      { href: '/ai-xss-tespiti', label: 'AI Web Guvenligi' },
+      { href: '/bulgular', label: 'Tarama & Bulgular' },
+      { href: '/tutorials', label: 'Tutorials' },
+      { href: '/logs', label: 'Loglar' }
+    ];
+    var userWrap = nav.querySelector(':scope > .nav-user-wrap');
+    var oldTopLinks = nav.querySelectorAll(':scope > a');
+    oldTopLinks.forEach(function(a){ a.remove(); });
+    primaryLinks.forEach(function(item){
+      var link = document.createElement('a');
+      link.href = item.href;
+      link.textContent = item.label;
+      if (window.location && window.location.pathname === item.href) {
+        link.classList.add('nav-link-active');
+      }
+      if (userWrap) nav.insertBefore(link, userWrap);
+      else nav.appendChild(link);
+    });
+
+    nav.classList.add('app-nav-drawer');
+    body.classList.add('has-drawer-nav');
+
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'nav-drawer-toggle';
+    toggle.setAttribute('aria-label', 'Menüyü aç/kapat');
+    toggle.setAttribute('aria-controls', 'app-nav-drawer');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.textContent = '☰';
+
+    var overlay = document.createElement('div');
+    overlay.className = 'nav-drawer-overlay';
+    overlay.hidden = true;
+
+    if (!nav.id) nav.id = 'app-nav-drawer';
+    toggle.setAttribute('aria-controls', nav.id);
+
+    function setDrawerOpen(open) {
+      body.classList.toggle('nav-drawer-open', open);
+      overlay.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    body.insertBefore(toggle, body.firstChild);
+    body.insertBefore(overlay, nav);
+
+    toggle.addEventListener('click', function() {
+      setDrawerOpen(!body.classList.contains('nav-drawer-open'));
+    });
+    overlay.addEventListener('click', function() { setDrawerOpen(false); });
+    nav.addEventListener('click', function(ev) {
+      if (ev.target.closest('a')) setDrawerOpen(false);
+    });
+    document.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Escape') setDrawerOpen(false);
+    });
+  }
+
+  if (window.__xssUserMenuBound) return;
+  window.__xssUserMenuBound = true;
+  function closeMenu(menu) {
+    if (!menu) return;
+    var btn = menu.querySelector('.user-menu-trigger');
+    var panel = menu.querySelector('.user-menu-panel');
+    menu.removeAttribute('data-open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (panel) panel.hidden = true;
+  }
+  function openMenu(menu) {
+    if (!menu) return;
+    var btn = menu.querySelector('.user-menu-trigger');
+    var panel = menu.querySelector('.user-menu-panel');
+    menu.setAttribute('data-open', '1');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    if (panel) panel.hidden = false;
+  }
+  function toggleMenu(menu) {
+    if (menu.getAttribute('data-open') === '1') closeMenu(menu);
+    else {
+      document.querySelectorAll('.user-menu[data-open="1"]').forEach(function(m) { if (m !== menu) closeMenu(m); });
+      openMenu(menu);
+    }
+  }
+  document.addEventListener('click', function(ev) {
+    var inside = ev.target.closest('.user-menu');
+    var trigger = ev.target.closest('.user-menu-trigger');
+    if (!inside) {
+      document.querySelectorAll('.user-menu[data-open="1"]').forEach(closeMenu);
+      return;
+    }
+    if (trigger) {
+      ev.preventDefault();
+      toggleMenu(trigger.closest('.user-menu'));
+    }
+  });
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') {
+      document.querySelectorAll('.user-menu[data-open="1"]').forEach(closeMenu);
+    }
+  });
+})();
+</script>

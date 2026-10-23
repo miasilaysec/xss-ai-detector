@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>XSS Nedir?</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>Cross-Site Scripting (XSS) Nedir?</h1>
+
+  <div class="section-nav">
+    <a href="/xss-nedir" class="active">XSS Nedir?</a>
+    <a href="/xss-nasil-calisir">Nasıl Çalışır?</a>
+    <a href="/xss-nasil-anlasilir">Nasıl Anlaşılır?</a>
+    <a href="/xss-korunma">Nasıl Korunulur?</a>
+    <a href="/ai-xss-scan">AI ile XSS Taraması</a>
+  </div>
+
+  <p>
+    XSS, saldırganların zararlı JavaScript kodlarını kullanıcıların
+    tarayıcılarında çalıştırmasına olanak sağlayan bir web güvenlik açığıdır.
+  </p>
+
+  <h2>Neden Tehlikelidir?</h2>
+  <p>
+    Başarılı bir XSS saldırısı; oturum çalma, yetkisiz işlem yapma, sahte
+    içerik gösterme, kullanıcı verisi sızdırma ve uygulama itibarını zedeleme
+    gibi sonuçlara yol açabilir. Özellikle oturum çerezleri ve kullanıcı
+    kimlikleri risk altındadır.
+  </p>
+
+  <h2>Basit Örnek</h2>
+  <pre>
+&lt;script&gt;alert("XSS")&lt;/script&gt;
+  </pre>
+
+  <p>
+    Bu kod filtrelenmeden HTML içine yerleştirilirse tarayıcı tarafından çalıştırılır.
+  </p>
+
+  <h2>Yaygın Kaynaklar</h2>
+  <ul>
+    <li>Form alanları (yorum, arama, profil)</li>
+    <li>URL parametreleri ve query string</li>
+    <li>HTTP header ve cookie değerleri</li>
+    <li>Üçüncü taraf içerik ve widget’lar</li>
+  </ul>
+
+  <h2>Kullanıcıya Etkisi</h2>
+  <ul>
+    <li>Oturum çerezlerinin ele geçirilmesi</li>
+    <li>Kullanıcı adına işlem yapılması</li>
+    <li>Sahte giriş sayfaları ile kimlik avı</li>
+    <li>Tarayıcıda kalıcı zararlı içerik</li>
+  </ul>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>

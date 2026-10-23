@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>XSS Nasıl Çalışır?</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>XSS Nasıl Çalışır?</h1>
+
+  <div class="section-nav">
+    <a href="/xss-nedir">XSS Nedir?</a>
+    <a href="/xss-nasil-calisir" class="active">Nasıl Çalışır?</a>
+    <a href="/xss-nasil-anlasilir">Nasıl Anlaşılır?</a>
+    <a href="/xss-korunma">Nasıl Korunulur?</a>
+    <a href="/ai-xss-scan">AI ile XSS Taraması</a>
+  </div>
+
+  <ol>
+    <li>Kullanıcıdan veya dış kaynaktan veri alınır</li>
+    <li>Veri doğrulanmaz veya uygun şekilde encode edilmez</li>
+    <li>HTML çıktısına yanlış bağlamda eklenir</li>
+    <li>Tarayıcı JavaScript’i çalıştırır</li>
+    <li>Script, kullanıcının yetkileriyle işlem yapar</li>
+  </ol>
+
+  <h2>Akış Mantığı</h2>
+  <p>
+    XSS, “kaynak” (source) ile “hedef” (sink) arasındaki veri akışının
+    kontrolsüz olmasından doğar. Kaynaktan gelen içerik, DOM’a veya HTML’e
+    güvenli bağlamda yerleştirilmezse tarayıcı bunu komut olarak yorumlar.
+  </p>
+
+  <h2>XSS Türleri</h2>
+  <ul>
+    <li><strong>Stored XSS:</strong> Zararlı içerik veritabanına kaydedilir ve her kullanıcıya sunulur.</li>
+    <li><strong>Reflected XSS:</strong> Payload, URL veya istek üzerinden anında yansıtılır.</li>
+    <li><strong>DOM-Based XSS:</strong> İstemci tarafında DOM üzerinde yanlış işlemle tetiklenir.</li>
+  </ul>
+
+  <h2>Basit Akış Örneği</h2>
+  <pre>
+GET /arama?q=&lt;script&gt;alert(1)&lt;/script&gt;
+  </pre>
+  <p>
+    Sunucu bu değeri filtrelemeden HTML içine koyarsa, tarayıcı script’i çalıştırır.
+  </p>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>

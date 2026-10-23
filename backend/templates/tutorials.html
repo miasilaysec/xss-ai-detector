@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Tutorials - Rehberler</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <!-- Prism.js for syntax highlighting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism-tomorrow.css" />
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-python.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-javascript.min.js"></script>
+</head>
+<body>
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/tutorials">Tutorials</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>Rehberler & Örnekler</h1>
+  <p>Kısa ve uygulanabilir örneklerle hızlıca öğrenin.</p>
+
+  <h2>Parametreli Sorgu Örneği (Python + sqlite3)</h2>
+  <p>Hazırlanmış ifadeler kullanarak SQL Injection riskini azaltın:</p>
+
+  <pre><code class="language-python">import sqlite3
+
+conn = sqlite3.connect('example.db')
+cur = conn.cursor()
+user_input = "1 OR 1=1"  # unsafe
+
+# Safe: parameterized query
+cur.execute("SELECT * FROM products WHERE id = ?", (user_input,))
+rows = cur.fetchall()
+print(rows)
+conn.close()</code></pre>
+
+  <h2>Basit XSS Koruma - Output Encoding (JavaScript)</h2>
+  <p>Kullanıcı verisini DOM'a yazmadan önce kaçış (escape) yapın:</p>
+
+  <pre><code class="language-javascript">// unsafe (AS-IS gösterim için &lt; &gt; olarak kaçışlı)
+const userHtml = '&lt;img src=x onerror=alert(1)&gt;';
+document.getElementById('out').innerHTML = userHtml; // BAD
+
+// safe - textContent veya uygun encoder kullanın
+const safe = document.createTextNode(userHtml);
+document.getElementById('out').appendChild(safe); // GOOD
+
+// Alternatif: basit escape fonksiyonu
+function escapeHtml(str) {
+  return str.replace(/[&lt;&gt;&\"'`]/g, (s) => {
+    return {'&lt;':'&amp;lt;','&gt;':'&amp;gt;','\"':'&amp;quot;',\"'\":'&#39;',\"`\":'&#96;'}[s];
+  });
+}
+</code></pre>
+
+  <h2>Hemen Deneyin</h2>
+  <p>Home sayfasındaki \"Hızlı Payload Testi\" bölümünden URL veya payload girip deneyebilirsiniz.</p>
+</div>
+
+<!-- Expanded content starts here -->
+<div class="container" style="margin-top:20px;">
+  <h2>XSS Türleri & Detaylı Önlemler</h2>
+  <p>Her XSS türü farklı tetiklenme yoluna sahiptir; uygun savunma katmanları uygulayın.</p>
+
+  <h3>1) Reflected (Yansıtmalı)</h3>
+  <p>Örnek: Arama sorgusu, mesaj parametresi gibi kullanıcı girdisi anında sayfada gösteriliyorsa. Saldırgan crafted URL ile kullanıcıyı kandırır.</p>
+  <pre><code class="language-html">&lt;!-- Vulnerable --&gt;
+&lt;div&gt;Sonuç: &lt;span id="q"&gt;&lt;/span&gt;&lt;/div&gt;
+&lt;script&gt;
+  // server çıktısı doğrudan JS içine yerleştirilirse tehlikelidir
+  document.getElementById('q').innerHTML = location.search.split('q=')[1] || '';
+&lt;/script&gt;</code></pre>
+  <p>Koruma:</p>
+  <ul>
+    <li>Server-side output encoding (HTML escape) — örn. Jinja2, Django template autoescape</li>
+    <li>Client-side: innerHTML yerine textContent/textNode kullanın</li>
+    <li>CSP uygulayın (inline script'leri kısıtlayın)</li>
+  </ul>
+
+  <h3>2) Stored (Depolanan)</h3>
+  <p>Örnek: Kullanıcı profiline veya yorum alanına zararlı HTML kaydedilir ve tüm ziyaretçilere gösterilir.</p>
+  <p>Koruma:</p>
+  <ul>
+    <li>Sunucu tarafında girişleri sanitize edin (ör: Bleach ile izin verilen etiket/atribütler belirleyin)</li>
+    <li>Veritabanından çıktı alırken yine encode edin — defense-in-depth</li>
+  </ul>
+  <pre><code class="language-python"># bleach örnek (Python)
+import bleach
+clean = bleach.clean(user_html, tags=['b','i','a'], attributes={'a':['href']})</code></pre>
+
+  <h3>3) DOM-based</h3>
+  <p>Örnek: Tüm saldırı istemcide gerçekleşir; sunucu güvenli olsa bile client kodu tehlikeli olabilir.</p>
+  <p>Koruma:</p>
+  <ul>
+    <li>DOM manipülasyonlarında veri doğrudan innerHTML ile eklenmesin</li>
+    <li>Güvenli DOM API'leri, template literal içlerinde dikkat</li>
+  </ul>
+
+  <h2>Jinja2 / Template Güvenliği</h2>
+  <p>Jinja2 otomatik escape sağlar. Raw kullanmadığınız sürece değişkenleri doğrudan HTML olarak render etmeyin.</p>
+  <pre><code class="language-jinja">{% raw %}{{ user_input }}{% endraw %}</code></pre>
+
+  <h2>Derinlemesine: SQL Injection Önlemleri</h2>
+  <p>Parametreli sorgular ve ORM kullanımı en etkili yöntemlerdir. Aşağıda daha fazla örnek ve dikkat edilecek noktalar:</p>
+
+  <h3>Prepared Statements — Neden güvenli?</h3>
+  <p>Parametreli sorgular SQL ve veriyi ayırır; kullanıcı girdisi sorgunun yapısını değiştiremez.</p>
+
+  <h3>Ek Örnekler</h3>
+  <pre><code class="language-python"># Python + sqlite3 prepared (doğru)
+cur.execute("SELECT * FROM products WHERE id = ?", (user_input,))</code></pre>
+
+  <pre><code class="language-javascript">// Node.js + mysql2 (prepared)
+const [rows] = await pool.execute('SELECT * FROM products WHERE id = ?', [id]);</code></pre>
+
+  <h3>Dikkat Edilmesi Gerekenler</h3>
+  <ul>
+    <li>SQL oluştururken string birleştirme (concat) yapmayın</li>
+    <li>ORM kullanırken raw SQL çağrıları dikkatli kullanılmalı</li>
+    <li>Hassas sorgular için yetkilendirme kontrolleri ekleyin</li>
+  </ul>
+
+  <h2>Güvenlik Başlıkları ve CSP Örnekleri</h2>
+  <p>Basit fakat etkili bir CSP örneği:</p>
+  <pre><code class="language-http">Content-Security-Policy: default-src 'self'; script-src 'self' https://trusted.cdn.com; object-src 'none'; base-uri 'self';</code></pre>
+  <p>CSP ile inline script kullanımını engelleyebilir, XSS riskini büyük ölçüde azaltabilirsiniz. Ancak CSP tek başına tüm XSS'leri çözmez — kodunuzda da güvenlik gerekir.</p>
+
+  <h2>Input Doğrulama & Whitelisting</h2>
+  <p>Girdi doğrulamada mümkün olduğunca izin verilen formatlar/karakterler tanımlayın:</p>
+  <pre><code class="language-javascript">const usernameOk = /^[a-z0-9_\\-]{3,30}$/i.test(username);</code></pre>
+
+  <h2>Sanitize Kütüphaneleri ve Kullanım Örnekleri</h2>
+  <ul>
+    <li>Bleach (Python): HTML sanitize ve izin verilen etiket/attribute yönetimi</li>
+    <li>DOMPurify (JS): client ve server tarafı sanitize. Örnek kullanım client-side:</li>
+  </ul>
+  <pre><code class="language-javascript">// DOMPurify örnek (tarayıcı)
+const clean = DOMPurify.sanitize(userHtml);</code></pre>
+
+  <h2>Test Etme & Otomasyon</h2>
+  <p>Örnek test stratejileri:</p>
+  <ul>
+    <li>Fuzz testleri ve payload setleri ile uygulamayı tarayın</li>
+    <li>CI pipeline'a güvenlik taraması (riskli bağımlılıklar, linters)</li>
+    <li>OWASP ZAP veya Burp Suite ile dinamik tarama</li>
+  </ul>
+
+  <h2>Interaktif Alıştırmalar</h2>
+  <p>Buraya hızlı denemeler ekledim: Payload yazarak sunucu tarafı analiz endpoint'ine gönderip sonucu görebilirsiniz (sunucu izole tarama yapar).</p>
+  <form action="/ai-xss-text" method="post" style="margin-top:12px;">
+    <textarea name="payload" rows="4" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,255,157,0.08);" placeholder='Örnek: &lt;script&gt;alert(1)&lt;/script&gt;'></textarea>
+    <button type="submit" class="btn" style="margin-top:8px;">Analiz Et</button>
+  </form>
+
+  <h2>Canlı Kod Sandbox</h2>
+  <p>Buraya örnek kod yazıp güvenli sandbox'ta çalıştırabilirsiniz. (Sunucuda Docker veya fallback runner gereklidir.)</p>
+  <div style="margin-top:12px;">
+    <label for="sandbox-lang">Dil:</label>
+    <select id="sandbox-lang" style="margin-left:8px;padding:6px;">
+      <option value="py">Python</option>
+      <option value="js">JavaScript</option>
+    </select>
+  </div>
+  <textarea id="sandbox-code" rows="8" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,255,157,0.08);margin-top:8px;" placeholder="console.log('hello')" ></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+    <button id="sandbox-run" class="btn">Run</button>
+    <span id="sandbox-status" style="color:var(--muted);margin-left:8px;"></span>
+  </div>
+  <pre id="sandbox-output" class="result" style="margin-top:12px;white-space:pre-wrap;"></pre>
+
+</div>
+</div>
+
+<div class="container" style="margin-top:20px;">
+  <h2>XSS Türleri ve Önlemler</h2>
+  <ul>
+    <li><strong>Reflected (Yansıtmalı)</strong>: Kullanıcı girdisi doğrudan yanıt HTML'inde yer alır. Çözüm: çıktı başlıklarını encode etmek ve input'u doğrulamak.</li>
+    <li><strong>Stored (Depolanan)</strong>: Zararlı içerik sunucuda saklanır ve diğer kullanıcılar tarafından görüntülenir. Çözüm: veritabanına kaydetmeden önce sanitize etmek ve çıktı sırasında encode etmek.</li>
+    <li><strong>DOM-based</strong>: Saldırı yalnızca istemci tarafında oluşur (JS ile DOM manipülasyonu). Çözüm: innerHTML yerine textContent, güvenli DOM API'leri, input sanitizasyonu.</li>
+  </ul>
+
+  <h3>Örnek: Jinja2 ile güvenli çıktı</h3>
+  <pre><code class="language-python">{% raw %}{{ user_input }}{% endraw %}</code></pre>
+  <p>Varsayılan olarak Jinja2 çıktıları autoescape eder; HTML olarak render etmeye çalışmayın.</p>
+
+  <h2>SQL Injection - Güvenli Örnekler</h2>
+  <p>Farklı dillerde parametreli sorgu örnekleri:</p>
+
+  <h3>Python - psycopg2 (Postgres)</h3>
+  <pre><code class="language-python">import psycopg2
+conn = psycopg2.connect(dsn)
+cur = conn.cursor()
+cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+rows = cur.fetchall()</code></pre>
+
+  <h3>Node.js - pg (Postgres)</h3>
+  <pre><code class="language-javascript">const { Pool } = require('pg');
+const pool = new Pool();
+const res = await pool.query('SELECT * FROM users WHERE id = $1', [id]);</code></pre>
+
+  <h3>ORM kullanımı (SQLAlchemy)</h3>
+  <pre><code class="language-python">session.query(User).filter(User.id == user_id).all()</code></pre>
+
+  <h2>Güvenlik Başlıkları / Config</h2>
+  <p>Örnek HTTP başlıkları (ör. Flask veya sunucu tarafı):</p>
+  <pre><code class="language-http">Content-Security-Policy: default-src 'self'; script-src 'self';
+Set-Cookie: session=abc; HttpOnly; Secure; SameSite=Strict</code></pre>
+  <p>CSP, XSS riskini azaltmada güçlü bir araçtır — inline script'leri ve eval kullanımını kısıtlayın.</p>
+
+  <h2>Input Doğrulama (Whitelist)</h2>
+  <p>Mümkünse blacklist yerine whitelist (izin verilen karakter/format) kullanın.</p>
+  <pre><code class="language-javascript">const isValid = /^[a-z0-9_-]{3,30}$/i.test(username);</code></pre>
+
+  <h2>Sanitize Kütüphaneleri</h2>
+  <p>Server-side escape/sanitize için güvenilir kütüphaneler kullanın:</p>
+  <ul>
+    <li>Python: <code>bleach</code> — HTML sanitize</li>
+    <li>Node.js: <code>DOMPurify</code> (server-side + client-side)</li>
+  </ul>
+
+ 
+</div>
+</div>
+
+  <h2>Kaynaklar & Daha Fazla Okuma</h2>
+  <ul>
+    <li><a href="https://owasp.org/www-community/attacks/xss/" target="_blank" rel="noopener">OWASP XSS - OWASP</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP SQL Injection Prevention Cheat Sheet</a></li>
+    <li><a href="https://github.com/cure53/DOMPurify" target="_blank" rel="noopener">DOMPurify</a></li>
+    <li><a href="https://bleach.readthedocs.io/" target="_blank" rel="noopener">Bleach docs</a></li>
+  </ul>
+
+<script src="/static/js/matrix.js"></script>
+<script src="/static/js/sandbox-ui.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>
+

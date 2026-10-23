@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>AI ile XSS Taraması</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+
+  <!-- Chart.js ÖNCE yüklenir -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg: #071014;
+      --card: #0f1a1a;
+      --muted: #9fb7b2;
+      --accent: #8fd3ff;
+      --danger: #ff5d5d;
+      --warn: #ffb020;
+      --info: #4aa3ff;
+      --info2: #7a8aa0;
+    }
+    .findings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:12px;}
+    .finding-card{background:var(--card);border-radius:12px;padding:14px;position:relative;min-height:140px;transition:transform .12s ease,box-shadow .12s ease}
+    .finding-card:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(0,0,0,0.6)}
+    .finding-card[data-severity="HIGH"]{border:1px solid rgba(255,93,93,0.12)}
+    .finding-card[data-severity="MEDIUM"]{border:1px solid rgba(255,176,32,0.08)}
+    .finding-card[data-severity="LOW"]{border:1px solid rgba(74,163,255,0.06)}
+    .finding-card[data-severity="INFO"]{border:1px solid rgba(122,138,160,0.04)}
+    .title{font-weight:800;color:#e6fff9;font-size:16px;margin-bottom:6px}
+    .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .badge{padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px}
+    .badge[data-severity="HIGH"]{background:var(--danger);color:#2b0b0b}
+    .badge[data-severity="MEDIUM"]{background:var(--warn);color:#2b1b00}
+    .badge[data-severity="LOW"]{background:var(--info);color:#021018}
+    .badge[data-severity="INFO"]{background:var(--info2);color:#021018}
+    .urlbox{font-family:ui-monospace,Menlo,monospace;background:#071010;padding:8px;border-radius:8px;color:var(--accent);font-size:13px}
+    .evidence-list{color:#cfe0f2;font-size:14px;margin-top:8px}
+    .evidence-list li{margin-bottom:6px}
+    .rec{color:#b2d0ee;margin-top:10px;font-size:13px}
+    .action-box{background:linear-gradient(180deg, rgba(15,26,26,0.6), rgba(12,18,18,0.6));border-radius:8px;padding:10px;margin-top:10px;color:#dfffe8;font-size:14px;line-height:1.5}
+    .action-box pre{margin:0;white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;background:transparent;color:inherit}
+    .finding-actions{display:flex;gap:8px;margin-top:10px}
+    .btn-copy{background:#083232;border-radius:8px;padding:6px 10px;border:none;color:#bff7e9;cursor:pointer}
+  </style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/logs">Loglar</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>AI Destekli XSS Analizi</h1>
+  {% if error %}
+    <div style="background:#4b1f1f;color:#ffd6d6;padding:10px;border-radius:8px;margin-bottom:12px;">
+      <strong>Hata:</strong> {{ error }}
+      {% if result is mapping and result.get('traceback') %}
+        <pre style="white-space:pre-wrap;color:#fff;background:#2b1b1b;padding:8px;border-radius:6px;margin-top:8px;">{{ result.get('traceback') }}</pre>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="section-nav">
+    <a href="/xss-nedir">XSS Nedir?</a>
+    <a href="/xss-nasil-calisir">Nasıl Çalışır?</a>
+    <a href="/xss-nasil-anlasilir">Nasıl Anlaşılır?</a>
+    <a href="/xss-korunma">Nasıl Korunulur?</a>
+    <a href="/ai-xss-scan" class="active">AI ile XSS Taraması</a>
+  </div>
+
+  <form method="get" action="/ai-xss-scan">
+    <input type="url" name="target_url" placeholder="https://example.com" required>
+    <button type="submit">Tara</button>
+  </form>
+
+  <form method="post" action="/ai-xss-text" id="xss-text-scan">
+    <textarea
+      name="payload"
+      rows="4"
+      placeholder="Örnek: <script>alert(1)</script>"
+      required
+    ></textarea>
+    <button type="submit">Payload Analiz Et</button>
+  </form>
+
+  {% if result %}
+    {% set confidence = (result.most_risky_page.confidence * 100) | round(0) %}
+    {% if confidence < 40 %}
+      {% set color = "green" %}
+      {% set label = "Low Risk" %}
+    {% elif confidence < 70 %}
+      {% set color = "orange" %}
+      {% set label = "Medium Risk" %}
+    {% else %}
+      {% set color = "red" %}
+      {% set label = "High Risk" %}
+    {% endif %}
+
+    <h2>Analiz Sonucu</h2>
+    <p><strong>Hedef:</strong> {{ result.most_risky_page.url }}</p>
+    <p><strong>Risk Seviyesi:</strong> {{ label }}</p>
+
+    <!-- Risk Bar -->
+    <div class="risk-bar">
+      <div class="risk-fill {{ color }}" style="width: {{ confidence }}%;">
+        {{ confidence }}%
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px;">Zaafiyet Açıklaması</h3>
+    <p>
+      XSS (Cross-Site Scripting), kullanıcı girdisinin yeterince filtrelenmeden
+      sayfaya yazılması sonucu saldırganın tarayıcıda JavaScript çalıştırabilmesidir.
+      Bu durum oturum çalma, kullanıcı adına işlem yapma ve sahte içerik
+      gösterme gibi sonuçlara yol açabilir.
+    </p>
+    <ul>
+      <li>Tipik neden: girdi doğrulama/encode eksikliği</li>
+      <li>Olası etki: cookie/oturum ele geçirme</li>
+      <li>Öneri: output encoding + CSP kullanımı</li>
+    </ul>
+
+    <!-- Grafik -->
+    <h3 style="margin-top:30px;">Risk Skoru Grafiği</h3>
+    <canvas id="confidenceChart" width="600" height="250"></canvas>
+
+    <script>
+      const confidenceValue = {{ confidence }};
+      const ctx = document.getElementById('confidenceChart').getContext('2d');
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['XSS Risk Skoru (%)'],
+          datasets: [{
+            label: 'Confidence',
+            data: [confidenceValue],
+            backgroundColor: confidenceValue < 40
+              ? '#16a34a'
+              : confidenceValue < 70
+                ? '#f59e0b'
+                : '#dc2626'
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100
+            }
+          }
+        }
+      });
+    </script>
+
+    <!-- PDF -->
+    <br>
+    <a class="btn" href="/export/pdf?target_url={{ result.most_risky_page.url }}">
+      PDF Olarak İndir
+    </a>
+
+  {% endif %}
+
+  {% if result and result.findings %}
+    <h3 style="margin-top:30px;">Bulgular</h3>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
+      <div style="color:#9fffe0;font-weight:700;">Filtrele:</div>
+      <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="sev-filter" value="HIGH" checked> <span style="color:#ff5d5d;font-weight:700;margin-left:4px">HIGH</span></label>
+      <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="sev-filter" value="MEDIUM" checked> <span style="color:#ffb020;font-weight:700;margin-left:4px">MEDIUM</span></label>
+      <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="sev-filter" value="LOW" checked> <span style="color:#4aa3ff;font-weight:700;margin-left:4px">LOW</span></label>
+      <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="sev-filter" value="INFO" checked> <span style="color:#7a8aa0;font-weight:700;margin-left:4px">INFO</span></label>
+      <div style="margin-left:auto;color:#8899aa;font-size:0.9rem;">Toplam: <span id="findings-count">{{ result.findings|length }}</span></div>
+    </div>
+
+    <div id="findingsGrid" class="findings-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px;">
+      {% for f in result.findings %}
+        <div class="card finding-card" data-severity="{{ f.severity }}" style="background:#0f1a1a;border:1px solid #123;box-shadow:0 2px 6px rgba(0,0,0,0.4);position:relative;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-weight:800;color:#9fffe0;flex:1">{{ f.title }}</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div class="badge" style="font-size:12px;padding:6px 10px;border-radius:999px;background:{% if f.severity == 'HIGH' %}#ff5d5d{% elif f.severity == 'MEDIUM' %}#ffb020{% elif f.severity == 'LOW' %}#4aa3ff{% else %}#7a8aa0{% endif %};color:#021018;font-weight:700;">
+                {% if f.severity == 'HIGH' %}⚠ YÜKSEK{% elif f.severity == 'MEDIUM' %}‼ ORTA{% elif f.severity == 'LOW' %}ℹ DÜŞÜK{% else %}• BİLGİ{% endif %}
+              </div>
+              <button class="copy-url-btn" data-url="{{ f.display_url }}" title="URL'yi kopyala" style="background:transparent;border:1px solid rgba(255,255,255,0.03);padding:6px;border-radius:6px;color:#8fd3ff;cursor:pointer;">📋</button>
+            </div>
+          </div>
+          <div style="margin-top:8px;color:#cfe0f2;font-size:13px;">URL:
+            <div style="word-break:break-all;background:#071010;padding:6px;border-radius:6px;margin-top:6px;font-family:monospace;color:#8fd3ff;">
+              {{ f.display_url }}
+            </div>
+          </div>
+          {% if f.evidence %}
+            <ul class="evidence-list" style="margin-top:8px;color:#c2d2e6;padding-left:18px;">
+              {% for k,v in f.evidence.items() %}
+                <li><b>{{ k }}:</b> {{ v }}</li>
+              {% endfor %}
+            </ul>
+            <div style="margin-top:6px;display:flex;gap:8px;">
+              <button class="copy-evidence-btn" style="padding:6px 8px;border-radius:6px;background:#0d3b3b;color:#e6fff9;border:none;cursor:pointer;">Kanıtı Kopyala</button>
+            </div>
+          {% endif %}
+          {% if f.friendly_summary %}
+            <div style="margin-top:8px;color:#dfffe8;border-top:1px solid #112;padding-top:8px;">
+              <strong>Ne demek bu?</strong>
+              <div style="margin-top:4px;">{{ f.friendly_summary }}</div>
+              <div style="margin-top:6px;"><strong>Ne yapmalı?</strong> {{ f.friendly_action }}</div>
+            </div>
+          {% elif f.recommendation %}
+            <div style="margin-top:8px;color:#b2d0ee;border-top:1px solid #112;padding-top:8px;">Öneri: {{ f.recommendation }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if text_result %}
+    {% set text_confidence = (text_result.confidence * 100) | round(0) %}
+    {% if text_confidence < 40 %}
+      {% set text_color = "green" %}
+      {% set text_label = "Low Risk" %}
+    {% elif text_confidence < 70 %}
+      {% set text_color = "orange" %}
+      {% set text_label = "Medium Risk" %}
+    {% else %}
+      {% set text_color = "red" %}
+      {% set text_label = "High Risk" %}
+    {% endif %}
+
+    <h2>Metin Analizi Sonucu</h2>
+    <p><strong>Risk Seviyesi:</strong> {{ text_label }}</p>
+    {% if text_result.matched_pattern %}
+      <p><strong>Tespit:</strong> {{ text_result.matched_pattern }}</p>
+    {% endif %}
+    {% if text_result.xss_type %}
+      <p><strong>XSS Türü:</strong> {{ text_result.xss_type }}</p>
+    {% endif %}
+    {% if text_result.safe_reasons %}
+      <h4 style="margin-top:18px;">Neden Güvenli?</h4>
+      <ul>
+        {% for reason in text_result.safe_reasons %}
+          <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if text_result.evidence %}
+      <h4 style="margin-top:18px;">Zaafiyet Kanıtları</h4>
+      <ul>
+        {% for reason in text_result.evidence %}
+          <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <div class="risk-bar">
+      <div class="risk-fill {{ text_color }}" style="width: {{ text_confidence }}%;">
+        {{ text_confidence }}%
+      </div>
+    </div>
+
+    <h3 style="margin-top:30px;">Metin Risk Skoru Grafiği</h3>
+    <canvas id="textConfidenceChart" width="600" height="250"></canvas>
+
+    <h3 style="margin-top:30px;">Metin XSS Türü Grafiği</h3>
+    <canvas id="textXssTypeChart" width="600" height="250"></canvas>
+
+    <script>
+      const textConfidenceValue = {{ text_confidence }};
+      const textCtx = document.getElementById('textConfidenceChart').getContext('2d');
+
+      new Chart(textCtx, {
+        type: 'bar',
+        data: {
+          labels: ['XSS Risk Skoru (%)'],
+          datasets: [{
+            label: 'Confidence',
+            data: [textConfidenceValue],
+            backgroundColor: textConfidenceValue < 40
+              ? '#16a34a'
+              : textConfidenceValue < 70
+                ? '#f59e0b'
+                : '#dc2626'
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100
+            }
+          }
+        }
+      });
+
+      const textTypeLabels = {{ text_result.type_scores.keys() | list | tojson }};
+      const textTypeValues = {{ text_result.type_scores.values() | list | tojson }};
+      const textTypeCtx = document.getElementById('textXssTypeChart').getContext('2d');
+
+      new Chart(textTypeCtx, {
+        type: 'bar',
+        data: {
+          labels: textTypeLabels,
+          datasets: [{
+            label: 'Tespit Skoru (%)',
+            data: textTypeValues,
+            backgroundColor: '#22c55e'
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100
+            }
+          }
+        }
+      });
+    </script>
+  {% endif %}
+</div>
+
+<script src="/static/js/matrix.js"></script>
+{% include "_chat_widget.html" %}
+</body>
+</html>
+<script>
+// Filtering
+document.addEventListener('DOMContentLoaded', function(){
+  const filters = document.querySelectorAll('.sev-filter');
+  const cards = () => Array.from(document.querySelectorAll('.finding-card'));
+  const countEl = document.getElementById('findings-count');
+  function applyFilters(){
+    const active = Array.from(filters).filter(f=>f.checked).map(f=>f.value);
+    let visible = 0;
+    cards().forEach(c=>{
+      const sev = c.getAttribute('data-severity') || 'INFO';
+      if(active.includes(sev)){
+        c.style.display = '';
+        visible++;
+      } else {
+        c.style.display = 'none';
+      }
+    });
+    if(countEl) countEl.textContent = visible;
+  }
+  filters.forEach(f=>f.addEventListener('change', applyFilters));
+  applyFilters();
+
+  // Copy buttons
+  document.querySelectorAll('.copy-url-btn').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      const url = this.getAttribute('data-url') || '';
+      navigator.clipboard.writeText(url).then(()=>{
+        showToast('URL kopyalandı');
+      });
+    });
+  });
+  document.querySelectorAll('.copy-evidence-btn').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      const ul = this.closest('.finding-card').querySelector('.evidence-list');
+      if(!ul){ showToast('Kanıt bulunamadı'); return; }
+      const lines = Array.from(ul.querySelectorAll('li')).map(li=>li.innerText.trim()).join('\\n');
+      navigator.clipboard.writeText(lines).then(()=> showToast('Kanıt kopyalandı'));
+    });
+  });
+
+  // simple toast
+  function showToast(msg){
+    let t = document.getElementById('scanner-toast');
+    if(!t){
+      t = document.createElement('div');
+      t.id = 'scanner-toast';
+      t.style.position = 'fixed';
+      t.style.right = '18px';
+      t.style.bottom = '18px';
+      t.style.background = '#062728';
+      t.style.color = '#bff7e9';
+      t.style.padding = '10px 14px';
+      t.style.borderRadius = '10px';
+      t.style.boxShadow = '0 6px 14px rgba(0,0,0,0.6)';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(t._hid);
+    t._hid = setTimeout(()=> t.style.opacity = '0', 2500);
+  }
+});
+</script>

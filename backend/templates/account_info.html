@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Hesap Bilgilerim</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/matrix.css?v=2">
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<nav>
+  <a href="/home" class="back-link">← Anasayfaya Dön</a>
+  <a href="/home">Anasayfa</a>
+  <a href="/ai-xss-tespiti">AI ile Web Güvenliği</a>
+  <a href="/bulgular">Tarama & Bulgular</a>
+  {% include "_user_menu.html" %}
+</nav>
+
+<div class="container">
+  <h1>Hesap Bilgilerim</h1>
+  <p style="color:var(--muted);margin-top:-6px;">Oturumunuzla ilişkili temel bilgiler.</p>
+  <div class="account-info-grid">
+    <div class="account-info-item">
+      <span class="account-info-label">E-posta</span>
+      <span class="account-info-value">{{ user.email }}</span>
+    </div>
+    <div class="account-info-item">
+      <span class="account-info-label">Kullanıcı adı</span>
+      <span class="account-info-value">{{ user.username or '—' }}</span>
+    </div>
+    <div class="account-info-item">
+      <span class="account-info-label">Rol</span>
+      <span class="account-info-value">{{ user.role or 'user' }}</span>
+    </div>
+  </div>
+  <p style="margin-top:1.5rem;font-size:14px;color:var(--muted);">
+    <a href="/home">← Anasayfaya dön</a>
+  </p>
+</div>
+
+<script src="/static/js/matrix.js"></script>
+</body>
+</html>
