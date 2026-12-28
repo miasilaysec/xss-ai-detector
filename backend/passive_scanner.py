@@ -1,7 +1,7 @@
 """
 backend/passive_scanner.py
 Pasif web güvenlik tarayıcısı.
-Kaynak: Untitled.ipynb — Gradio kısmı çıkarıldı, FastAPI'ye entegre edildi.
+Not defteri prototipinden FastAPI'ye uyarlandı.
 """
 
 import time

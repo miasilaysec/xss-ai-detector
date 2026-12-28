@@ -50,7 +50,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 model.fit(X_train, y_train)
 
 # ==============================
-# DEĞERLENDİRME (HOCAYA GÖSTERİLİR)
+# DEĞERLENDİRME
 # ==============================
 y_pred = model.predict(X_test)
 print("\n=== MODEL SONUÇLARI ===")

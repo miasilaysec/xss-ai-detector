@@ -34,3 +34,6 @@ backend/model/sqlinj/*MixDataset*.csv
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Lisansı doğrulanmamış görsel (yalnız yerelde)
+backend/static/img/hacker.png

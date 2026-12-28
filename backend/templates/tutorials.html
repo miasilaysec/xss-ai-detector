@@ -157,7 +157,7 @@ const clean = DOMPurify.sanitize(userHtml);</code></pre>
   </form>
 
   <h2>Canlı Kod Sandbox</h2>
-  <p>Buraya örnek kod yazıp güvenli sandbox'ta çalıştırabilirsiniz. (Sunucuda Docker veya fallback runner gereklidir.)</p>
+  <p>Buraya örnek kod yazıp güvenli sandbox'ta çalıştırabilirsiniz. (Sunucuda Docker ve admin token gereklidir.)</p>
   <div style="margin-top:12px;">
     <label for="sandbox-lang">Dil:</label>
     <select id="sandbox-lang" style="margin-left:8px;padding:6px;">
@@ -167,6 +167,7 @@ const clean = DOMPurify.sanitize(userHtml);</code></pre>
   </div>
   <textarea id="sandbox-code" rows="8" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,255,157,0.08);margin-top:8px;" placeholder="console.log('hello')" ></textarea>
   <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+    <input id="sandbox-token" type="password" placeholder="Admin token" autocomplete="off" style="padding:8px;border-radius:8px;margin-right:8px;">
     <button id="sandbox-run" class="btn">Run</button>
     <span id="sandbox-status" style="color:var(--muted);margin-left:8px;"></span>
   </div>

@@ -1,9 +1,11 @@
 # XSS AI Detector
 
-Kısa açıklama: Bu repo, web uygulamalarındaki XSS/SQLi gibi güvenlik risklerini tespit etmeye yardımcı olacak bir FastAPI tabanlı araç içerir.
+Web uygulamalarındaki XSS ve SQLi gibi güvenlik risklerini tespit etmeye yardımcı olan, FastAPI tabanlı bir araç. Bilgisayar mühendisliği bitirme projesi olarak geliştirildi.
+
+> **Uyarı:** Yalnız kendi sistemlerinizde veya yazılı izniniz olan hedeflerde kullanın. Uygulama yerel kullanım içindir, internete açmayın: bazı tarama ve log sayfaları oturum istemez, `/sqli-test` ise test amacıyla bilerek açıklı bırakılmıştır.
 
 ## Gereksinimler
-- Python 3.10+
+- Python 3.12 (bu sürümle denendi)
 - (Opsiyonel) virtualenv / venv
 
 ## Kurulum
@@ -21,16 +23,29 @@ source .venv/bin/activate
 3. Gerekli paketleri yükleyin:
 
 ```bash
-pip install -r backend/requirements.txt
-# Eğer requirements.txt yoksa:
-pip install fastapi uvicorn jinja2 python-multipart
+pip install -r requirements.txt
 ```
 
-4. (İlk kullanım) SQLite DB ve tabloları oluşturun:
+4. İlk admin hesabı için parola belirleyin (varsayılan parola yoktur):
 
 ```bash
-python backend/init_db.py
+# Windows PowerShell
+$env:PANEL_PASSWORD = "guclu-bir-parola"
+# macOS / Linux
+export PANEL_PASSWORD="guclu-bir-parola"
 ```
+
+Uygulamayı açıp `ADMIN_EMAIL` ve bu parolayla ilk girişi yaptığınızda admin hesabı oluşur. Bu, yalnız henüz hiç kullanıcı yokken çalışır. Veri tabanı tabloları açılışta otomatik oluşturulur.
+
+## Ortam Değişkenleri
+
+| Değişken | Açıklama |
+|---|---|
+| `ADMIN_EMAIL` | İlk admin hesabının e-postası (varsayılan `admin@example.com`) |
+| `PANEL_PASSWORD` | İlk admin hesabının parolası; tanımlı değilse hesap oluşturulmaz |
+| `ADMIN_TOKEN` | Kod sandbox'ı için zorunlu token |
+| `OPENAI_API_KEY` | İsteğe bağlı; yoksa yardım sohbeti hazır yanıtlarla çalışır |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | İsteğe bağlı e-posta ayarları |
 
 ## Çalıştırma (geliştirme)
 Uvicorn ile uygulamayı başlatın:

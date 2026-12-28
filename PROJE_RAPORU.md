@@ -1,4 +1,4 @@
-# Web Güvenlik Tarayıcı Projesi – Ne Yaptık?
+# Web Güvenlik Tarayıcı Projesi
 
 Bu rapor, bu projede yapılan geliştirmeleri ve çıktıları özetler.
 
@@ -93,5 +93,3 @@ Bu rapor, bu projede yapılan geliştirmeleri ve çıktıları özetler.
 - **Frontend:** Bulgular sayfası (filtreleme, severity renkleri, “Ne yapmalı?” tek satır).  
 - **Backend:** quick-scan → enrich → DB → redirect; `/bulgular` ile kayıt okuma ve tekrar enrich.  
 - **Scanner:** Pasif + opsiyonel aktif testler, retry, thread-safe bulgu toplama, secret maskesi.
-
-Bu doküman “biz burada ne yaptık?” sorusuna cevap olarak kullanılabilir; gerektiğinde güncellenebilir.

@@ -1,6 +1,6 @@
-# Proje Raporu: Burada Ne Yaptık?
+# Proje Raporu
 
-Bu dokümanda **XSS AI Detector / Web Güvenlik Tarayıcı** projesinde neler yaptığımız, hangi özelliklerin eklendiği ve sistemin nasıl çalıştığı özetlenmektedir.
+Bu dokümanda **XSS AI Detector / Web Güvenlik Tarayıcı** projesinde hangi özelliklerin geliştirildiği ve sistemin nasıl çalıştığı özetlenmektedir.
 
 ---
 
@@ -14,7 +14,7 @@ Yani: **“URL gir → Tara → Bulguları gör ve anla”** akışını sağlay
 
 ---
 
-## 2. Genel Akış: Kullanıcı Ne Yapıyor?
+## 2. Genel Akış
 
 1. **Anasayfada** hedef URL’yi ve (isteğe bağlı) tarama türünü, aktif/intrusive ayarlarını giriyor; gerekirse auth cookie, scope, exclude gibi gelişmiş parametreleri ekliyor.
 2. **“Tara”** (Hızlı Tarama) butonuna basıyor.
@@ -24,7 +24,7 @@ Yani: **“URL gir → Tara → Bulguları gör ve anla”** akışını sağlay
 
 ---
 
-## 3. Neler Yaptık? (Özellikler ve İyileştirmeler)
+## 3. Özellikler ve İyileştirmeler
 
 ### 3.1 Web Tarayıcı Entegrasyonu (WebScan Pro v4)
 
@@ -69,7 +69,7 @@ Yani: **“URL gir → Tara → Bulguları gör ve anla”** akışını sağlay
 
 ### 3.9 Arayüz Sadeleştirmesi
 
-- Kullanıcı talebiyle bulgu kartlarındaki **“Ne yapmalı?”** bölümü kaldırıldı. Kartlarda artık başlık, seviye (badge), etkilenen URL, kanıt listesi ve “Ne demek bu?” açıklaması yer alıyor.
+- Kartları sade tutmak için **“Ne yapmalı?”** bölümü kaldırıldı. Kartlarda başlık, seviye (badge), etkilenen URL, kanıt listesi ve “Ne demek bu?” açıklaması yer alıyor.
 
 ### 3.10 Teknik Düzeltmeler
 

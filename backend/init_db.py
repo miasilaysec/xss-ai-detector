@@ -1,6 +1,6 @@
 """
-backend/init_db.py — DÜZELTİLMİŞ VERSİYON
-Değişiklik: scans tablosuna "status" kolonu eklendi; migration için _ensure_column kullanılıyor.
+backend/init_db.py
+SQLite tablolarını oluşturur; eski veri tabanlarına eksik kolonları ekler.
 """
 import sqlite3
 from pathlib import Path

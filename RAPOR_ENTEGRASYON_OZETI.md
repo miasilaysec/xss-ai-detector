@@ -1,6 +1,6 @@
 # XSS AI Detector – Web Tarayıcı Entegrasyonu ve Bulgular Sayfası Geliştirmeleri Rapor Özeti
 
-Bu dokümanda, projede yapılan WebScan Pro v4 entegrasyonu, bulgular sayfası iyileştirmeleri ve kullanıcı deneyimi düzenlemeleri uzun uzun anlatılmaktadır. Raporunuza bu bölümü olduğu gibi veya kısaltarak ekleyebilirsiniz.
+Bu dokümanda, projede yapılan WebScan Pro v4 entegrasyonu, bulgular sayfası iyileştirmeleri ve kullanıcı deneyimi düzenlemeleri anlatılmaktadır.
 
 ---
 
@@ -109,7 +109,7 @@ Böylece “sonuçlar kayboldu” hissi ortadan kalkıyor; tüm geçmiş taramal
 
 ## 9. “Ne Yapmalı?” Bölümünün Kaldırılması
 
-Bulgular kartlarında daha önce **“Ne yapmalı?”** başlığı altında, her bulgu türü için adım adım düzeltme önerileri (ör. “Sunucu veya framework ayarlarından X-Powered-By başlığını kapatın…”) gösteriliyordu. Kullanıcı talebi üzerine bu bölüm tamamen kaldırıldı.
+Bulgular kartlarında daha önce **“Ne yapmalı?”** başlığı altında, her bulgu türü için adım adım düzeltme önerileri (ör. “Sunucu veya framework ayarlarından X-Powered-By başlığını kapatın…”) gösteriliyordu. Kartları sade tutmak için bu bölüm kaldırıldı.
 
 Artık her kartta yalnızca **başlık, seviye (badge), etkilenen URL, evidence listesi** ve **“Ne demek bu?”** açıklaması yer alıyor; “Ne yapmalı?” metni ve numaralı adımlar gösterilmiyor.
 
@@ -125,7 +125,3 @@ Artık her kartta yalnızca **başlık, seviye (badge), etkilenen URL, evidence 
   Hızlı Tarama formuna auth_cookie, scope, exclude alanlarının eklenmesi.
 - **webscan_pro_v4.py:**  
   Windows’ta UTF-8 ve banner/log hata yakalama düzenlemeleri (entegrasyonla uyumlu çalışması için).
-
----
-
-Bu özet, raporunuzda “Yapılan Geliştirmeler”, “Entegrasyon Adımları” veya “Sistem Davranışı” gibi bir başlık altında kullanılabilir. Gerekirse bölüm başlıklarını veya teknik detayları kendi rapor formatınıza göre kısaltabilir veya genişletebilirsiniz.

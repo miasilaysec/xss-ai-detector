@@ -2,8 +2,8 @@
 """
 WebScan Pro v4.0 — Profesyonel Web Güvenlik Tarayıcı
 
-Bu dosya, kullanıcıdan gelen WebScan Pro v4.0 kodunun entegrasyon için
-bağımsız bir CLI aracı olarak yerleştirilmiş halidir. FastAPI backend'i
+WebScan Pro v4.0 kodunun bu projeye bağımsız bir CLI aracı olarak
+entegre edilmiş halidir. FastAPI backend'i
 bu aracı alt proses olarak çağırarak detaylı JSON/HTML rapor üretebilir.
 """
 

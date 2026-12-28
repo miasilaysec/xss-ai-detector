@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const codeEl = document.getElementById("sandbox-code");
   const langEl = document.getElementById("sandbox-lang");
   const outEl = document.getElementById("sandbox-output");
+  const tokenEl = document.getElementById("sandbox-token");
   const statusEl = document.getElementById("sandbox-status");
 
   if (!runBtn) return;
@@ -16,6 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Admin-Token": tokenEl.value,
         },
         body: JSON.stringify({
           language: langEl.value,
@@ -27,7 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
         outEl.textContent = j?.detail || ("Hata: " + res.status);
       } else {
         const data = await res.json();
-        outEl.textContent = "STDOUT:\\n" + (data.stdout || "") + "\\nSTDERR:\\n" + (data.stderr || "");
+        outEl.textContent = "STDOUT:\n" + (data.stdout || "") + "\nSTDERR:\n" + (data.stderr || "");
       }
     } catch (e) {
       outEl.textContent = "İstek hatası: " + e.message;

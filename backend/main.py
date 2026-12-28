@@ -25,13 +25,16 @@ from .scanner import scan_url, scan_url_sqli
 from .sqli_active_check import analyze_sqli_payload
 from .xss_active_check import analyze_xss_payload
 from .passive_scanner import crawl_and_scan, render_dashboard_html
+from .auth import admin_required
+from .init_db import init_db as init_app_db
 
 app = FastAPI(title="AI XSS Detector")
 
 # Cookie tabanlı çok kullanıcılı oturum
 SESSION_COOKIE_NAME = "xss_panel_session"
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@example.com")
-ADMIN_PASSWORD = os.getenv("PANEL_PASSWORD", "changeme")
+# Varsayılan parola yoktur: PANEL_PASSWORD tanımlı değilse ilk admin hesabı oluşturulmaz.
+ADMIN_PASSWORD = os.getenv("PANEL_PASSWORD")
 
 
 def send_email(to_email: str, subject: str, body: str) -> None:
@@ -234,8 +237,6 @@ def homepage(request: Request):
 # ======================
 templates = Jinja2Templates(directory="backend/templates")
 app.mount("/static", StaticFiles(directory="backend/static"), name="static")
-ASSETS_DIR = r"C:\Users\Sıla\.cursor\projects\c-Users-S-la-Desktop-xss-ai-detector\assets"
-app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -274,11 +275,16 @@ def login_submit(
         )
         user_row = cur.fetchone()
 
-        # Eğer hiç kullanıcı yoksa, ilk giriş denemesinde varsayılan admin'i oluştur
+        # Hiç kullanıcı yoksa ve PANEL_PASSWORD tanımlıysa, ilk girişte admin hesabını oluştur
         if not user_row:
             cur.execute("SELECT COUNT(*) as c FROM users")
             count = cur.fetchone()["c"]
-            if count == 0 and email_norm == ADMIN_EMAIL.strip().lower() and password == ADMIN_PASSWORD:
+            if (
+                ADMIN_PASSWORD
+                and count == 0
+                and email_norm == ADMIN_EMAIL.strip().lower()
+                and secrets.compare_digest(password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8"))
+            ):
                 pwd_hash = _hash_password(password)
                 cur.execute(
                     "INSERT INTO users (email, username, password_hash, role, email_verified, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -567,6 +573,9 @@ def setup_account_submit(
 
 # --- Database helper (SQLite) ---
 DB_PATH = Path(__file__).parent / "data" / "app.db"
+
+# Tablolar yoksa açılışta oluştur (mevcut veriye dokunmaz)
+init_app_db()
 
 def get_db_conn():
     # Ensure DB exists and tables created
@@ -2053,7 +2062,7 @@ class SandboxRequest(BaseModel):
     code: str
 
 
-@app.post("/api/sandbox/execute")
+@app.post("/api/sandbox/execute", dependencies=[Depends(admin_required)])
 def sandbox_execute(req: SandboxRequest):
     # Basic protections
     if not isinstance(req.language, str) or not isinstance(req.code, str):
@@ -2120,6 +2129,13 @@ def sandbox_execute(req: SandboxRequest):
     except Exception as e:
         # continue to fallback
         pass
+
+    # Yerel çalıştırma izole değildir; yalnız açıkça istenirse kullanılır.
+    if os.getenv("ALLOW_LOCAL_SANDBOX") != "1":
+        raise HTTPException(
+            status_code=503,
+            detail="Sandbox kullanılamıyor: Docker çalışmıyor veya xss_sandbox_image imajı oluşturulmamış.",
+        )
 
     # Fallback: run local runner.py (best-effort)
     try:
